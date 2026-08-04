@@ -1,0 +1,413 @@
+import React, { useState } from 'react';
+import { useCatalogStore } from '../../store/useCatalogStore';
+import { useToast } from '../../hooks/useToast';
+import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
+import { fmt } from '../../utils/currency';
+import { Boxes, Truck, AlertTriangle, Search, CheckCircle, RefreshCw, Trash2, Package, Clock, ClipboardList, Users, ArrowUpRight, SlidersHorizontal, Sparkles } from 'lucide-react';
+
+export function InventoryView() {
+  const { products, suppliers, purchaseOrders, adjustStock, receivePurchaseOrder } = useCatalogStore();
+  const { success, error, info } = useToast();
+
+  const [search, setSearch] = useState('');
+  const [selectedProd, setSelectedProd] = useState(null);
+  const [showSuppliersModal, setShowSuppliersModal] = useState(false);
+  const [adjDelta, setAdjDelta] = useState('10');
+  const [adjReason, setAdjReason] = useState('Supplier Stock Replenishment');
+
+  // Filter products by search query
+  const filteredProducts = products.filter(
+    (p) =>
+      p.name.toLowerCase().includes(search.toLowerCase()) ||
+      p.sku.toLowerCase().includes(search.toLowerCase()) ||
+      (p.barcode && p.barcode.includes(search))
+  );
+
+  // Filter perishable/monitorable items for Expiry & Waste Management
+  const wasteMonitorItems = products.filter(
+    (p, idx) => p.stock > 0 && (p.dept === 'dairy' || p.dept === 'beverages' || p.dept === 'grocery' || idx < 5)
+  ).slice(0, 6);
+
+  const handleAdjust = () => {
+    const delta = parseInt(adjDelta, 10);
+    if (isNaN(delta) || delta === 0) return;
+    adjustStock(selectedProd.sku, delta, adjReason);
+    success(`Adjusted stock for "${selectedProd.name}" by ${delta > 0 ? `+${delta}` : delta}`);
+    setSelectedProd(null);
+  };
+
+  const handleReceivePO = (po) => {
+    receivePurchaseOrder(po.id);
+    success(`Received shipment for PO #${po.id}! Stock added to store inventory.`);
+  };
+
+  const handleRemoveWaste = (e, item) => {
+    e.stopPropagation();
+    if (item.stock <= 0) {
+      error(`Cannot discard ${item.name}—stock is already zero.`);
+      return;
+    }
+    adjustStock(item.sku, -1, 'Expired / Damaged Item Disposal');
+    success(`Removed 1 unit of ${item.name} for Expiry/Damaged Item Disposal!`);
+  };
+
+  // Helper to simulate stable relative restock times like in the FastCart reference image
+  const getLastRestockedText = (index) => {
+    const times = ['1 Day Ago', '2 Days Ago', '3 Days Ago', '4 Days Ago', '5 Days Ago', '6 Days Ago', '7 Days Ago'];
+    return times[index % times.length];
+  };
+
+  return (
+    <div className="inventory-dashboard-layout">
+      
+      {/* TOP HEADER BAR & VENDOR CONTROLS */}
+      <div className="inventory-header-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--af-red)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', boxShadow: '0 6px 16px rgba(200, 16, 46, 0.25)' }}>
+            <Boxes size={28} />
+          </div>
+          <div>
+            <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0 }}>
+              Inventory Vault &amp; Supply Chain Monitor
+            </h2>
+            <p className="muted" style={{ fontSize: 13.5, margin: 0, fontWeight: 600 }}>
+              Real-time multi-branch stock tracking, automated supplier PO receiving, and instant expiry waste disposal
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <Button 
+            variant="outline" 
+            icon={RefreshCw}
+            style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155' }}
+            onClick={() => info('Synchronized live EDI logistics shipment databases with FBR hardware logs.')}
+          >
+            Sync Logistics EDI
+          </Button>
+          <Button 
+            variant="primary" 
+            icon={Users}
+            style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 22px', borderRadius: 99 }}
+            onClick={() => setShowSuppliersModal(true)}
+          >
+            Authorized Suppliers ({suppliers.length})
+          </Button>
+        </div>
+      </div>
+
+      {/* DUAL-COLUMN MASTER INVENTORY WORKSPACE GRID */}
+      <div className="inventory-main-grid">
+        
+        {/* ===================== LEFT COLUMN: PRODUCT LIST & STOCK CARD ===================== */}
+        <div className="inventory-section-card">
+          <div className="inventory-section-header">
+            <h3 className="inventory-section-title">
+              <Package size={22} style={{ color: 'var(--af-red)' }} />
+              Product List &amp; Stock Catalog
+            </h3>
+
+            {/* LIVE CATALOG SEARCH FILTER */}
+            <div style={{ position: 'relative', width: 340 }}>
+              <Search size={16} style={{ position: 'absolute', left: 14, top: 13, color: '#94A3B8' }} />
+              <input
+                type="text"
+                className="input"
+                style={{ height: 42, paddingLeft: 40, borderRadius: 99, fontSize: 13, fontWeight: 600, background: '#F8FAFC', border: '1.5px solid #E2E8F0' }}
+                placeholder="Search catalog by Name, SKU, or Barcode..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* HORIZONTAL PRODUCT ITEM PILLS FEED */}
+          <div className="inventory-items-feed">
+            {filteredProducts.length === 0 ? (
+              <div style={{ padding: 48, textAlign: 'center', color: '#64748B', fontWeight: 700 }}>
+                No inventory catalog items matched your search query.
+              </div>
+            ) : (
+              filteredProducts.map((item, idx) => {
+                const isOutOfStock = item.stock === 0;
+                const isLowStock = item.stock > 0 && item.stock < 15;
+                const isSelected = selectedProd && selectedProd.sku === item.sku;
+                
+                return (
+                  <div 
+                    key={item.sku} 
+                    className={`inventory-item-pill ${isSelected ? 'active-row' : ''}`}
+                    onClick={() => setSelectedProd(item)}
+                  >
+                    {/* COL 1: PRODUCT ICON, NAME & DEPT */}
+                    <div className="inv-prod-info">
+                      <div className="inv-prod-icon">{item.icon}</div>
+                      <div className="inv-prod-details">
+                        <span className="inv-prod-name" title={item.name}>{item.name}</span>
+                        <span className="inv-prod-cat">{item.dept.toUpperCase()} &middot; {fmt(item.price)}</span>
+                      </div>
+                    </div>
+
+                    {/* COL 2: STOCK AVAILABLE */}
+                    <div className="inv-col-stat">
+                      <span className="inv-col-label">Stock Available</span>
+                      <span className="inv-col-value" style={{ color: isOutOfStock ? 'var(--af-red)' : isLowStock ? '#D97706' : '#0F172A' }}>
+                        {item.stock} {item.unit || 'units'}
+                      </span>
+                    </div>
+
+                    {/* COL 3: LAST RESTOCKED */}
+                    <div className="inv-col-stat">
+                      <span className="inv-col-label">Last Restocked</span>
+                      <span className="inv-col-value" style={{ fontSize: 13.5, color: '#475569', fontWeight: 800 }}>
+                        {getLastRestockedText(idx)}
+                      </span>
+                    </div>
+
+                    {/* COL 4: STATUS DOT BADGE */}
+                    <div>
+                      {isOutOfStock ? (
+                        <span className="status-dot-badge" style={{ background: '#FEF2F2', color: 'var(--af-red)' }}>
+                          <span className="status-dot dot-out-stock"></span>
+                          Out Of Stock
+                        </span>
+                      ) : isLowStock ? (
+                        <span className="status-dot-badge" style={{ background: '#FEF3C7', color: '#B45309' }}>
+                          <span className="status-dot dot-low-stock"></span>
+                          Low Stock Alert
+                        </span>
+                      ) : (
+                        <span className="status-dot-badge" style={{ background: '#D1FAE5', color: '#065F46' }}>
+                          <span className="status-dot dot-in-stock"></span>
+                          In Stock
+                        </span>
+                      )}
+                    </div>
+
+                    {/* COL 5: ACTION BUTTON */}
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="send-offers-btn outline"
+                        onClick={() => setSelectedProd(item)}
+                        style={{ padding: '8px 16px', fontWeight: 800 }}
+                      >
+                        Adjust Stock
+                      </button>
+                    </div>
+
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* BOTTOM ORDER STOCK ACTION BAR BUTTON */}
+          <div className="inventory-order-action-bar">
+            <button 
+              type="button" 
+              className="inventory-main-btn"
+              onClick={() => success('Initiated automated supplier requisition for low-stock inventory departments!')}
+            >
+              <ClipboardList size={22} />
+              Order Stock Replenishment
+            </button>
+          </div>
+
+        </div>
+
+        {/* ===================== RIGHT COLUMN: RESTOCK POs & EXPIRY WASTE MONITOR ===================== */}
+        <div className="inventory-right-column">
+          
+          {/* CARD 1: RESTOCK & SUPPLIER ORDERS */}
+          <div className="inventory-section-card">
+            <div className="inventory-section-header">
+              <h3 className="inventory-section-title">
+                <Truck size={22} style={{ color: '#0EA5E9' }} />
+                Restock &amp; Supplier Orders
+              </h3>
+              <span style={{ fontSize: 12, fontWeight: 800, color: '#0EA5E9', background: '#E0F2FE', padding: '4px 10px', borderRadius: 99 }}>
+                {purchaseOrders.filter(p => p.status !== 'Received').length} Pending Transit
+              </span>
+            </div>
+
+            <div className="po-items-feed">
+              {purchaseOrders.map((po) => {
+                const isReceived = po.status === 'Received';
+                return (
+                  <div key={po.id} className={`po-row-pill ${isReceived ? 'received-row' : ''}`}>
+                    <div className="inv-col-stat" style={{ width: '22%' }}>
+                      <span className="inv-col-label">Order Ref</span>
+                      <span className="inv-col-value" style={{ fontSize: 14 }}>#{po.id}</span>
+                    </div>
+                    <div className="inv-col-stat" style={{ width: '25%' }}>
+                      <span className="inv-col-label">Supplier</span>
+                      <span className="inv-col-value" style={{ fontSize: 14, color: '#1E293B' }}>{po.supplier}</span>
+                    </div>
+                    <div className="inv-col-stat" style={{ width: '25%' }}>
+                      <span className="inv-col-label">Items &amp; ETA</span>
+                      <span className="inv-col-value" style={{ fontSize: 12.5, color: '#475569' }} title={po.items.map(i => `${i.qty}x ${i.name}`).join(', ')}>
+                        {po.items.length} Sku(s) &middot; {po.eta}
+                      </span>
+                    </div>
+
+                    <div style={{ textAlign: 'right' }}>
+                      {isReceived ? (
+                        <span className="status-dot-badge" style={{ background: '#DBEAFE', color: '#1E40AF', padding: '6px 12px' }}>
+                          ✔ Delivered
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="send-offers-btn primary"
+                          style={{ padding: '8px 14px', fontSize: 12, fontWeight: 800, background: '#0EA5E9', borderColor: '#0EA5E9', boxShadow: '0 4px 12px rgba(14, 165, 233, 0.25)' }}
+                          onClick={() => handleReceivePO(po)}
+                        >
+                          Receive Shipment
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* CARD 2: EXPIRY & WASTE MANAGEMENT */}
+          <div className="inventory-section-card">
+            <div className="inventory-section-header">
+              <h3 className="inventory-section-title">
+                <AlertTriangle size={22} style={{ color: 'var(--af-red)' }} />
+                Expiry &amp; Waste Management
+              </h3>
+              <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--af-red)', background: '#FEF2F2', padding: '4px 10px', borderRadius: 99 }}>
+                Perishable Monitor
+              </span>
+            </div>
+
+            <div className="waste-items-feed">
+              {wasteMonitorItems.map((item, idx) => (
+                <div key={item.sku} className="waste-row-pill">
+                  <div className="inv-prod-info" style={{ width: '42%' }}>
+                    <div className="inv-prod-icon" style={{ width: 38, height: 38, fontSize: 18 }}>{item.icon}</div>
+                    <div className="inv-prod-details">
+                      <span className="inv-prod-name" style={{ fontSize: 14 }}>{item.name}</span>
+                      <span className="inv-prod-cat">{item.dept.toUpperCase()}</span>
+                    </div>
+                  </div>
+
+                  <div className="inv-col-stat">
+                    <span className="inv-col-label">In Stock</span>
+                    <span className="inv-col-value" style={{ fontSize: 14 }}>{item.stock} {item.unit || 'units'}</span>
+                  </div>
+
+                  <div className="inv-col-stat">
+                    <span className="inv-col-label">Batch Audit</span>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>
+                      {idx % 2 === 0 ? 'Batch #EX-2026-08' : 'Check Daily Shelf Life'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      className="waste-remove-btn"
+                      onClick={(e) => handleRemoveWaste(e, item)}
+                      title="Instantly remove 1 unit for expired or damaged goods disposal"
+                    >
+                      <Trash2 size={14} />
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* ===================== STOCK ADJUSTMENT MODAL ===================== */}
+      <Modal
+        isOpen={Boolean(selectedProd)}
+        onClose={() => setSelectedProd(null)}
+        title={`Adjust Inventory Stock: ${selectedProd?.name}`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setSelectedProd(null)}>Cancel</Button>
+            <Button variant="primary" style={{ background: 'var(--af-red)', color: '#FFFFFF', fontWeight: 800, padding: '10px 24px', borderRadius: 99 }} onClick={handleAdjust}>
+              Save Stock Adjustment
+            </Button>
+          </>
+        }
+      >
+        <div className="vstack gap-14" style={{ padding: '6px 0' }}>
+          <div className="hstack flex-between" style={{ background: '#F8FAFC', padding: '14px 18px', borderRadius: 16, border: '1px solid #E2E8F0' }}>
+            <div>
+              <span style={{ fontSize: 13, color: '#64748B', fontWeight: 700, display: 'block' }}>Current Recorded Store Stock:</span>
+              <span style={{ fontWeight: 900, fontSize: 22, color: '#0F172A' }}>{selectedProd?.stock} units</span>
+            </div>
+            <div style={{ fontSize: 32 }}>{selectedProd?.icon}</div>
+          </div>
+
+          <div className="field">
+            <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>
+              Quantity Delta (e.g. +20 for delivery arrival, -5 for breakages)
+            </label>
+            <input
+              type="number"
+              className="input mono"
+              value={adjDelta}
+              onChange={(e) => setAdjDelta(e.target.value)}
+              style={{ fontSize: 18, fontWeight: 800, height: 48, borderRadius: 12 }}
+            />
+          </div>
+
+          <div className="field">
+            <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Audit Adjustment Reason</label>
+            <input
+              type="text"
+              className="input"
+              value={adjReason}
+              onChange={(e) => setAdjReason(e.target.value)}
+              placeholder="e.g. Broken package, warehouse count discrepancy, transfer"
+              style={{ height: 44, borderRadius: 12 }}
+            />
+          </div>
+        </div>
+      </Modal>
+
+      {/* ===================== AUTHORIZED SUPPLIERS DIRECTORY MODAL ===================== */}
+      <Modal
+        isOpen={showSuppliersModal}
+        onClose={() => setShowSuppliersModal(false)}
+        title="Authorized Al-Fatah Vendor Directory"
+        wide
+        footer={<Button variant="primary" style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 24px', borderRadius: 99 }} onClick={() => setShowSuppliersModal(false)}>Close Vendor Log</Button>}
+      >
+        <div className="vstack gap-14" style={{ padding: '6px 0' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
+            {suppliers.map((s) => (
+              <div key={s.id} className="card card-pad" style={{ background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderRadius: 18, padding: 18 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontWeight: 900, fontSize: 17, color: 'var(--af-red)' }}>{s.name}</span>
+                  <span style={{ fontSize: 11, fontWeight: 800, background: '#F1F5F9', color: '#475569', padding: '4px 8px', borderRadius: 6 }}>ID: {s.id}</span>
+                </div>
+                <div style={{ fontSize: 13, color: '#475569', fontWeight: 700, marginTop: 6 }}>Category: <b>{s.category}</b></div>
+                <div style={{ height: 1, background: '#E2E8F0', margin: '12px 0' }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 700 }}>
+                  <span style={{ color: '#64748B' }}>Payment Terms: <b style={{ color: '#0F172A' }}>{s.terms}</b></span>
+                  <span style={{ color: '#64748B' }}>Lead Time: <b style={{ color: '#10B981' }}>{s.leadDays} days</b></span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Modal>
+
+    </div>
+  );
+}
+

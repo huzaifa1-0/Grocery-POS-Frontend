@@ -1,0 +1,41 @@
+/* ==========================================================================
+   AL-FATAH POS — DESIGN TOKENS
+   Palette derived from alfatah.pk brand (signage red, gold accent, ink/charcoal chrome)
+   ========================================================================== */
+:root {
+  --af-red:      #C81D2A;
+  --af-red-dark: #8F1420;
+  --af-red-tint: #FCE8E9;
+  --af-gold:     #C9A24B;
+  --af-gold-tint:#F7EFDC;
+  --af-ink:      #171A20;
+  --af-charcoal: #20242C;
+  --af-charcoal-2:#2A2F39;
+  --af-cream:    #FAF8F4;
+  --af-paper:    #FFFFFF;
+  --af-line:     #E7E2D9;
+  --af-line-2:   #DED8CC;
+  --af-muted:    #8A8578;
+  --af-text:     #23211D;
+  --af-green:    #1E8E5A;
+  --af-green-tint:#E4F5EC;
+  --af-amber:    #B8790A;
+  --af-amber-tint:#FBF0DC;
+  --af-blue:     #2461B8;
+  --af-blue-tint:#E7EFFB;
+  --af-red-glow: rgba(200,29,42,.18);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --shadow-sm: 0 1px 2px rgba(23,26,32,.06), 0 1px 1px rgba(23,26,32,.04);
+  --shadow-md: 0 6px 20px rgba(23,26,32,.10), 0 2px 6px rgba(23,26,32,.06);
+  --shadow-lg: 0 20px 50px rgba(23,26,32,.22), 0 6px 16px rgba(23,26,32,.10);
+  --font-display: 'Manrope', 'Segoe UI', sans-serif;
+  --font-body: 'Manrope', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-ur: 'Noto Nastaliq Urdu', serif;
+  --topbar-h: 56px;
+  --sidenav-w: 74px;
+}

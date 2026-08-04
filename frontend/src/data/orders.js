@@ -1,0 +1,81 @@
+export const INITIAL_ORDERS = [
+  {
+    id: 'ORD-70011',
+    channel: 'delivery',
+    customer: 'Ahmed Hassan',
+    phone: '0300-1234567',
+    address: 'House 12, Street 5, Gulberg III, Lahore',
+    branch: 'BR-VAL',
+    status: 'placed',
+    items: [
+      { name: 'Olpers Milk 1L', qty: 4 },
+      { name: 'Shan Biryani Masala 50g', qty: 2 },
+    ],
+    total: 1470,
+    placedAt: Date.now() - 1000 * 60 * 40,
+  },
+  {
+    id: 'ORD-70012',
+    channel: 'pickup',
+    customer: 'Mahnoor Sheikh',
+    phone: '0321-9988776',
+    pickupBranch: 'BR-VAL',
+    branch: 'BR-VAL',
+    status: 'picked',
+    items: [{ name: 'Tommy Hilfiger Polo Shirt', qty: 1, variant: 'Navy / M' }],
+    total: 6500,
+    placedAt: Date.now() - 1000 * 60 * 95,
+  },
+  {
+    id: 'ORD-70013',
+    channel: 'delivery',
+    customer: 'Imtiaz Qureshi',
+    phone: '0333-4455667',
+    address: 'Flat 4B, DHA Phase 6, Lahore',
+    branch: 'BR-VAL',
+    status: 'ready',
+    items: [{ name: 'Whiskas Adult Cat Food 1.2kg', qty: 2 }],
+    total: 2580,
+    placedAt: Date.now() - 1000 * 60 * 140,
+  },
+  {
+    id: 'ORD-70014',
+    channel: 'pickup',
+    customer: 'Rabia Khan',
+    phone: '0345-1122334',
+    pickupBranch: 'BR-VAL',
+    branch: 'BR-VAL',
+    status: 'completed',
+    items: [{ name: 'iPad 10th Gen 64GB', qty: 1 }],
+    total: 129000,
+    placedAt: Date.now() - 1000 * 60 * 300,
+  },
+  {
+    id: 'ORD-70015',
+    channel: 'delivery',
+    customer: 'Bilal Farooq',
+    phone: '0312-7788990',
+    address: '12-C Model Town, Lahore',
+    branch: 'BR-VAL',
+    status: 'placed',
+    items: [
+      { name: 'National Basmati Rice 5kg', qty: 1 },
+      { name: 'Dalda Cooking Oil 5L', qty: 1 },
+    ],
+    total: 6000,
+    placedAt: Date.now() - 1000 * 60 * 12,
+  },
+];
+
+export const ORDER_STAGES = {
+  delivery: ['placed', 'picked', 'out_for_delivery', 'completed'],
+  pickup: ['placed', 'picked', 'ready', 'completed'],
+};
+
+export const STAGE_LABEL = {
+  placed: 'Placed',
+  picked: 'Picked',
+  out_for_delivery: 'Out for Delivery',
+  ready: 'Ready for Pickup',
+  completed: 'Completed',
+};
