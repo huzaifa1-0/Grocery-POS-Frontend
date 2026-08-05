@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useCartStore } from '../../store/useCartStore';
 import { useCatalogStore } from '../../store/useCatalogStore';
+import { apiGetProductByBarcode, apiGetProductByPlu } from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 import { socketService } from '../../services/socket';
 import { Html5Qrcode } from 'html5-qrcode';
@@ -25,14 +26,27 @@ export function ScanBar({ onSelectProduct }) {
   const [lastScannedCode, setLastScannedCode] = useState(null);
 
   // Unified Handler when barcode arrives (via keyboard enter, native camera, or mobile socket companion)
-  const handleIncomingBarcode = (rawCode) => {
+  const handleIncomingBarcode = async (rawCode) => {
     if (!rawCode) return;
     const term = rawCode.trim().toLowerCase();
-    
-    // Search exact match in catalog by SKU or Barcode
-    const match = products.find(
+
+    // 1. Search exact match in local catalog cache for instant speed
+    let match = products.find(
       (p) => p.sku.toLowerCase() === term || (p.barcode && p.barcode.toLowerCase() === term)
     );
+
+    // 2. Fallback: Query live SQLite backend via API if local cache misses
+    if (!match) {
+      try {
+        if (term.startsWith('plu-')) {
+          match = await apiGetProductByPlu(term.replace('plu-', ''));
+        } else {
+          match = await apiGetProductByBarcode(term);
+        }
+      } catch (err) {
+        console.warn('Backend API barcode search failed:', err.message);
+      }
+    }
 
     if (match) {
       onSelectProduct(match);
@@ -50,14 +64,27 @@ export function ScanBar({ onSelectProduct }) {
     }
   };
 
-  const testQuickScan = (sku) => {
-    const p = products.find((item) => item.sku === sku);
+  const testQuickScan = async (sku) => {
+    let p = products.find((item) => item.sku === sku);
+    if (!p) {
+      try {
+        if (sku.startsWith('PLU-')) {
+          p = await apiGetProductByPlu(sku.replace('PLU-', ''));
+        } else {
+          p = await apiGetProductByBarcode(sku);
+        }
+      } catch (err) {
+        console.warn('API Quick Scan failed:', err.message);
+      }
+    }
+
     if (p) {
       onSelectProduct(p);
       success(`⚡ Quick Scanned: ${p.name} (${p.sku})`);
+    } else {
+      error(`❌ Quick Scan failed for: "${sku}"`);
     }
   };
-
   // --- OPTION 3: REAL-TIME SOCKET.IO COMPANION LISTENER ---
   useEffect(() => {
     // We automatically join the pairing room in the background so mobile phones can connect instantly
@@ -125,83 +152,80 @@ export function ScanBar({ onSelectProduct }) {
   const mobileCompanionUrl = `${window.location.protocol}//${window.location.host}/mobile-scanner/${pairingRoomId}`;
 
   return (
-    <div className="scanbar-container">
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexShrink: 0 }}>
-      
-      {/* WIDE ROUNDED SEARCH BAR */}
-      <div className="header-search-box" style={{ flex: 1, height: 52, background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderRadius: 18, padding: '0 20px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: '0 4px 18px rgba(15,23,42,0.02)' }}>
-        <Search size={20} style={{ color: '#94A3B8', flexShrink: 0 }} />
-        <input
-          type="text"
-          style={{ border: 'none', background: 'transparent', width: '100%', fontSize: 15, fontWeight: 600, color: '#0F172A', outline: 'none' }}
-          placeholder="Search products..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={handleKeyDown}
-        />
+    <div className="scanbar-container" style={{ width: '100%' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexShrink: 0, width: '100%' }}>
+
+        {/* WIDE ROUNDED SEARCH BAR */}
+        <div className="header-search-box" style={{ flex: 1, height: 52, background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderRadius: 18, padding: '0 20px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: '0 4px 18px rgba(15,23,42,0.02)', boxSizing: 'border-box' }}>
+          <Search size={20} style={{ color: '#94A3B8', flexShrink: 0 }} />
+          <input
+            type="text"
+            style={{ border: 'none', background: 'transparent', width: '100%', fontSize: 15, fontWeight: 600, color: '#0F172A', outline: 'none' }}
+            placeholder="Search products..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={handleKeyDown}
+          />
+        </div>
+
+        {/* QUICK SIMULATED SCAN / WEIGH PILLES IN RED & GOLD */}
+        <div className="scanbar-buttons">
+          {/* ENTERPRISE OPTICAL SCANNER DECK */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+
+            {/* PRIMARY SCAN BARCODE BUTTON (OPENS CAMERA SCANNER MODAL) */}
+            <button
+              type="button"
+              onClick={() => setShowCameraModal(true)}
+              style={{
+                height: 52, padding: '0 20px', borderRadius: 18, background: 'var(--af-red)', color: '#FFFFFF', border: 'none',
+                fontSize: 14, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 9, cursor: 'pointer',
+                boxShadow: '0 6px 20px rgba(200, 16, 46, 0.28)', transition: '0.15s'
+              }}
+              title="Open laptop/tablet device camera to scan physical packaging barcodes (Option 2)"
+              onMouseOver={(e) => e.currentTarget.style.background = 'var(--af-red-dark)'}
+              onMouseOut={(e) => e.currentTarget.style.background = 'var(--af-red)'}
+            >
+              <Barcode size={20} />
+              <span className="btn-label-desktop">Scan Barcode</span>
+              <span className="btn-label-mobile">Scan</span>
+            </button>
+
+            {/* OPTION 3 BUTTON: MOBILE COMPANION PAIRING (COMMENTED OUT AS REQUESTED)
+            <button
+              type="button"
+              onClick={() => setShowPairingModal(true)}
+              style={{
+                height: 52, padding: '0 18px', borderRadius: 18, background: companionStatus === 'online' ? '#059669' : '#2563EB', color: '#FFFFFF', border: 'none',
+                fontSize: 13.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer',
+                boxShadow: `0 4px 16px ${companionStatus === 'online' ? 'rgba(5, 150, 105, 0.3)' : 'rgba(37, 99, 235, 0.3)'}`, transition: '0.15s'
+              }}
+              title="Pair smartphone camera scanner via Socket.io QR Code (Option 3)"
+            >
+              <Smartphone size={18} />
+              <span>{companionStatus === 'online' ? '🟢 Mobile Paired' : '📱 Pair Phone Scanner'}</span>
+            </button>
+            */}
+
+            {/* SIMULATED WEIGH PRODUCE BUTTON */}
+            <button
+              type="button"
+              onClick={() => testQuickScan('PLU-4011')}
+              style={{
+                height: 52, padding: '0 16px', borderRadius: 18, background: '#FFFFFF', color: '#0F172A', border: '1.5px solid #E2E8F0',
+                fontSize: 13.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer',
+                boxShadow: '0 4px 18px rgba(15,23,42,0.02)', transition: '0.15s'
+              }}
+              title="Simulate entering weighable produce PLU (Bananas PLU-4011)"
+            >
+              <Scale size={18} style={{ color: 'var(--af-gold)' }} />
+              <span className="btn-label-desktop">Weigh Produce (PLU 4011)</span>
+              <span className="btn-label-mobile">Weigh</span>
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* QUICK SIMULATED SCAN / WEIGH PILLES IN RED & GOLD */}
-      <div className="scanbar-buttons">
-      {/* ENTERPRISE OPTICAL SCANNER DECK */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-        
-        {/* PRIMARY SCAN BARCODE BUTTON (OPENS CAMERA SCANNER MODAL) */}
-        <button
-          type="button"
-          onClick={() => setShowCameraModal(true)}
-          style={{
-            height: 52, padding: '0 20px', borderRadius: 18, background: 'var(--af-red)', color: '#FFFFFF', border: 'none',
-            fontSize: 14, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 9, cursor: 'pointer',
-            boxShadow: '0 6px 20px rgba(200, 16, 46, 0.28)', transition: '0.15s'
-          }}
-          title="Open laptop/tablet device camera to scan physical packaging barcodes (Option 2)"
-          onMouseOver={(e) => e.currentTarget.style.background = 'var(--af-red-dark)'}
-          onMouseOut={(e) => e.currentTarget.style.background = 'var(--af-red)'}
-        >
-          <Barcode size={19} />
-          <span className="btn-label-desktop">Scan Barcode (Olpers)</span>
-          <span className="btn-label-mobile">Scan</span>
-          <Barcode size={20} />
-          <span>Scan Barcode</span>
-        </button>
-
-        {/* OPTION 3 BUTTON: MOBILE COMPANION PAIRING */}
-        <button
-          type="button"
-          onClick={() => setShowPairingModal(true)}
-          style={{
-            height: 52, padding: '0 18px', borderRadius: 18, background: companionStatus === 'online' ? '#059669' : '#2563EB', color: '#FFFFFF', border: 'none',
-            fontSize: 13.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer',
-            boxShadow: `0 4px 16px ${companionStatus === 'online' ? 'rgba(5, 150, 105, 0.3)' : 'rgba(37, 99, 235, 0.3)'}`, transition: '0.15s'
-          }}
-          title="Pair smartphone camera scanner via Socket.io QR Code (Option 3)"
-        >
-          <Smartphone size={18} />
-          <span>{companionStatus === 'online' ? '🟢 Mobile Paired' : '📱 Pair Phone Scanner'}</span>
-        </button>
-
-        {/* SIMULATED WEIGH PRODUCE BUTTON */}
-        <button
-          type="button"
-          onClick={() => testQuickScan('PLU-4011')}
-          style={{
-            height: 52, padding: '0 16px', borderRadius: 18, background: '#FFFFFF', color: '#0F172A', border: '1.5px solid #E2E8F0',
-            fontSize: 13.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer',
-            boxShadow: '0 4px 18px rgba(15,23,42,0.02)', transition: '0.15s'
-          }}
-          title="Simulate entering weighable produce PLU (Bananas PLU-4011)"
-        >
-          <Scale size={18} style={{ color: 'var(--af-gold)' }} />
-          <span className="btn-label-desktop">Weigh Produce (PLU 4011)</span>
-          <span className="btn-label-mobile">Weigh</span>
-        </button>
-      </div>
-
-
-          <span>Weigh (PLU 4011)</span>
-        </button>
-      </div>
 
       {/* --- MODAL 1: OPTION 2 NATIVE CAMERA SCANNER --- */}
       {showCameraModal && (

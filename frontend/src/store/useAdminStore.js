@@ -15,7 +15,7 @@ import {
 
 export const useAdminStore = create((set, get) => ({
   promotions: [],
-  rbacUsers: EMPLOYEES.map((e) => ({ ...e, active: true })),
+  rbacUsers: [],
   hardwareStatus: {
     receiptPrinter: 'Online (USB-EP-300)',
     barcodeScanner: 'Online (HID KBW)',

@@ -1,17 +1,18 @@
 export const DEPARTMENTS = [
-  {id:'fresh',    en:'Fresh & Grocery',      ur:'\u062a\u0627\u0632\u06c1 \u0627\u0648\u0631 \u06af\u0631\u0648\u0633\u0631\u06cc',    icon:'\u{1F96C}'},
+  // {id:'fresh',    en:'Fresh & Grocery',      ur:'\u062a\u0627\u0632\u06c1 \u0627\u0648\u0631 \u06af\u0631\u0648\u0633\u0631\u06cc',    icon:'\u{1F96C}'},
   {id:'nonfood',  en:'Grocery Non-Food',     ur:'\u06af\u0631\u0648\u0633\u0631\u06cc \u063a\u06cc\u0631 \u062e\u0648\u0631\u0627\u06a9',   icon:'\u{1F9FC}'},
   {id:'baby',     en:'Baby & Maternity',     ur:'\u0628\u06d2\u0628\u06cc \u06a9\u06cc\u0626\u0631',           icon:'\u{1F37C}'},
-  {id:'pet',      en:'Pet Care',             ur:'\u067e\u0627\u0644\u062a\u0648 \u062c\u0627\u0646\u0648\u0631',           icon:'\u{1F43E}'},
+  // {id:'pet',      en:'Pet Care',             ur:'\u067e\u0627\u0644\u062a\u0648 \u062c\u0627\u0646\u0648\u0631',           icon:'\u{1F43E}'},
   {id:'beauty',   en:'Beauty & Personal',    ur:'\u062e\u0648\u0628\u0635\u0648\u0631\u062a\u06cc \u062f\u06cc\u06a9\u06be \u0628\u06be\u0627\u0644',            icon:'\u{1F484}'},
-  {id:'apparel',  en:'Apparel',              ur:'\u0644\u0628\u0627\u0633',              icon:'\u{1F457}'},
-  {id:'electronics',en:'Electronics',        ur:'\u0627\u06cc\u0644\u06cc\u06a9\u0679\u0631\u0627\u0646\u06a9\u0633',        icon:'\u{1F4F1}'},
-  {id:'home',     en:'Home & Living',        ur:'\u06af\u06be\u0631\u06cc\u0644\u0648 \u0633\u0627\u0645\u0627\u0646',          icon:'\u{1F6CB}\u{FE0F}'},
+  // {id:'apparel',  en:'Apparel',              ur:'\u0644\u0628\u0627\u0633',              icon:'\u{1F457}'},
+  // {id:'electronics',en:'Electronics',        ur:'\u0627\u06cc\u0644\u06cc\u06a9\u0679\u0631\u0627\u0646\u06a9\u0633',        icon:'\u{1F4F1}'},
+  {id:'medicine', en:'Pharmacy & Medicine',  ur:'\u0641\u0627\u0631\u0645\u06cc\u0633\u06cc \u0627\u0648\u0631 \u062f\u0648\u0627\u0626\u06cc\u0627\u062a', icon:'\u{1F48A}'},
+  // {id:'home',     en:'Home & Living',        ur:'\u06af\u06be\u0631\u06cc\u0644\u0648 \u0633\u0627\u0645\u0627\u0646',          icon:'\u{1F6CB}\u{FE0F}'},
   {id:'toys',     en:'Toys & More',          ur:'\u06a9\u06be\u0644\u0648\u0646\u06d2',          icon:'\u{1F9F8}'},
 ];
 
 export const INITIAL_PRODUCTS = [
-  // ---- FRESH / WEIGHED (FR2 - scale + PLU) ----
+  /* ---- FRESH / WEIGHED & STANDARD (COMMENTED OUT) ----
   {sku:'PLU-4011', barcode:'', name:'Fresh Bananas', dept:'fresh', kind:'weighed', unit:'kg', price:180, tax:'zero', icon:'\u{1F34C}', plu:'4011', stock:120},
   {sku:'PLU-4310', barcode:'', name:'Tomatoes (Local)', dept:'fresh', kind:'weighed', unit:'kg', price:120, tax:'zero', icon:'\u{1F345}', plu:'4310', stock:80},
   {sku:'PLU-4062', barcode:'', name:'Red Onion', dept:'fresh', kind:'weighed', unit:'kg', price:95, tax:'zero', icon:'\u{1F9C5}', plu:'4062', stock:200},
@@ -20,7 +21,6 @@ export const INITIAL_PRODUCTS = [
   {sku:'PLU-MEAT-03', barcode:'', name:'Mutton Leg', dept:'fresh', kind:'weighed', unit:'kg', price:2100, tax:'zero', icon:'\u{1F969}', plu:'2410', stock:15},
   {sku:'PLU-FISH-01', barcode:'', name:'Rahu Fish', dept:'fresh', kind:'weighed', unit:'kg', price:520, tax:'zero', icon:'\u{1F41F}', plu:'2510', stock:30},
   {sku:'PLU-BAK-01', barcode:'', name:'Fresh Bakery Bread (loose)', dept:'fresh', kind:'weighed', unit:'kg', price:340, tax:'reduced', icon:'\u{1F35E}', plu:'3010', stock:18},
-  // ---- FRESH / STANDARD (packaged) ----
   {sku:'8964000101234', barcode:'8964000101234', name:'Olpers Milk 1L', dept:'fresh', kind:'std', price:320, tax:'reduced', icon:'\u{1F95B}', stock:340},
   {sku:'8964000101876', barcode:'8964000101876', name:'National Basmati Rice 5kg', dept:'fresh', kind:'std', price:2150, tax:'zero', icon:'\u{1F35A}', stock:96},
   {sku:'8964000102290', barcode:'8964000102290', name:'Dalda Cooking Oil 5L', dept:'fresh', kind:'std', price:3850, tax:'standard', icon:'\u{1F6E2}\u{FE0F}', stock:60},
@@ -29,6 +29,7 @@ export const INITIAL_PRODUCTS = [
   {sku:'8964000105551', barcode:'8964000105551', name:'Coca-Cola 1.5L', dept:'fresh', kind:'std', price:210, tax:'standard', icon:'\u{1F964}', stock:280},
   {sku:'8964000106223', barcode:'8964000106223', name:'Lays Chips Large', dept:'fresh', kind:'std', price:150, tax:'standard', icon:'\u{1F35F}', stock:220},
   {sku:'8964000107744', barcode:'8964000107744', name:"Nestle KitKat 4-Finger", dept:'fresh', kind:'std', price:135, tax:'standard', icon:'\u{1F36B}', stock:310},
+  */
   // ---- GROCERY NON-FOOD ----
   {sku:'8964100200011', barcode:'8964100200011', name:'Surf Excel 1kg', dept:'nonfood', kind:'std', price:520, tax:'standard', icon:'\u{1F9FA}', stock:130},
   {sku:'8964100200055', barcode:'8964100200055', name:'Lifebuoy Soap Pack of 4', dept:'nonfood', kind:'std', price:340, tax:'standard', icon:'\u{1F9FC}', stock:180},
@@ -37,14 +38,15 @@ export const INITIAL_PRODUCTS = [
   // ---- BABY ----
   {sku:'8964200300011', barcode:'8964200300011', name:'Pampers Diapers Size 3 (36pc)', dept:'baby', kind:'std', price:1650, tax:'reduced', icon:'\u{1F37C}', stock:60},
   {sku:'8964200300099', barcode:'8964200300099', name:'Cerelac Baby Cereal 175g', dept:'baby', kind:'std', price:590, tax:'reduced', icon:'\u{1F963}', stock:80},
-  // ---- PET ----
+  /* ---- PET CARE (COMMENTED OUT) ----
   {sku:'8964300400011', barcode:'8964300400011', name:'Whiskas Adult Cat Food 1.2kg', dept:'pet', kind:'std', price:1290, tax:'standard', icon:'\u{1F431}', stock:44},
   {sku:'8964300400099', barcode:'8964300400099', name:'Pedigree Dog Food 3kg', dept:'pet', kind:'std', price:2450, tax:'standard', icon:'\u{1F436}', stock:26},
+  */
   // ---- BEAUTY ----
   {sku:'8964400500011', barcode:'8964400500011', name:"L'Oreal Paris Shampoo 360ml", dept:'beauty', kind:'std', price:890, tax:'standard', icon:'\u{1F9F4}', stock:70},
   {sku:'8964400500099', barcode:'8964400500099', name:'Maybelline Fit Me Foundation', dept:'beauty', kind:'std', price:2100, tax:'standard', icon:'\u{1F484}', stock:35},
   {sku:'8964400500155', barcode:'8964400500155', name:'Al-Fatah House Perfume 100ml', dept:'beauty', kind:'std', price:1750, tax:'standard', icon:'\u{1F338}', stock:50},
-  // ---- APPAREL / VARIANT (FR3 - size/colour matrix) ----
+  /* ---- APPAREL / VARIANT (COMMENTED OUT) ----
   {sku:'APP-TH-POLO', barcode:'', name:'Tommy Hilfiger Polo Shirt', dept:'apparel', kind:'variant', price:6500, tax:'standard', icon:'\u{1F455}', brand:'Tommy Hilfiger',
     sizes:['S','M','L','XL','XXL'], colors:['Navy','White','Red'],
     variantStock:{'Navy-S':4,'Navy-M':6,'Navy-L':3,'Navy-XL':0,'Navy-XXL':2,'White-S':5,'White-M':0,'White-L':4,'White-XL':3,'White-XXL':1,'Red-S':0,'Red-M':2,'Red-L':2,'Red-XL':0,'Red-XXL':0}},
@@ -63,7 +65,8 @@ export const INITIAL_PRODUCTS = [
   {sku:'APP-SHOES-01', barcode:'', name:"Men's Casual Sneakers", dept:'apparel', kind:'variant', price:5400, tax:'standard', icon:'\u{1F45F}', brand:'Al-Fatah Footwear',
     sizes:['40','41','42','43','44'], colors:['White','Black'],
     variantStock:{'White-40':2,'White-41':3,'White-42':4,'White-43':2,'White-44':0,'Black-40':1,'Black-41':0,'Black-42':3,'Black-43':2,'Black-44':1}},
-  // ---- ELECTRONICS / SERIAL (FR4 - IMEI capture, warranty) ----
+  */
+  /* ---- ELECTRONICS / SERIAL (COMMENTED OUT) ----
   {sku:'ELE-IPH-15', barcode:'8964500600011', name:'iPhone 15 128GB', dept:'electronics', kind:'serial', price:289000, tax:'standard', icon:'\u{1F4F1}', warrantyMonths:12, stock:6,
     serials:['IMEI35012409876541','IMEI35012409876542','IMEI35012409876543','IMEI35012409876544','IMEI35012409876545','IMEI35012409876546']},
   {sku:'ELE-MBA-M2', barcode:'8964500600028', name:'MacBook Air M2 256GB', dept:'electronics', kind:'serial', price:398000, tax:'standard', icon:'\u{1F4BB}', warrantyMonths:12, stock:3,
@@ -76,10 +79,26 @@ export const INITIAL_PRODUCTS = [
     serials:['SNTV0001','SNTV0002','SNTV0003','SNTV0004']},
   {sku:'8964500601000', barcode:'8964500601000', name:'Anker Charging Cable 1m', dept:'electronics', kind:'std', price:1200, tax:'standard', icon:'\u{1F50C}', stock:80},
   {sku:'8964500601100', barcode:'8964500601100', name:'Mobile Phone Case (Universal)', dept:'electronics', kind:'std', price:800, tax:'standard', icon:'\u{1F4F1}', stock:150},
-  // ---- HOME & LIVING ----
+  */
+  // ---- PHARMACY & MEDICINE ----
+  {sku:'PHARM-PAN-500', barcode:'8964800900011', name:'Panadol Advance 500mg (10 Tabs)', dept:'medicine', kind:'std', price:40, tax:'zero', icon:'\u{1F48A}', stock:350},
+  {sku:'PHARM-AUG-625', barcode:'8964800900028', name:'Augmentin 625mg Tablets (6s)', dept:'medicine', kind:'std', price:380, tax:'zero', icon:'\u{1F48A}', stock:120},
+  {sku:'PHARM-BRU-SYP', barcode:'8964800900035', name:'Brufen Syrup 100ml', dept:'medicine', kind:'std', price:115, tax:'zero', icon:'\u{1F37E}', stock:180},
+  {sku:'PHARM-ARI-FRT', barcode:'8964800900042', name:'Arinac Forte Tablets (10s)', dept:'medicine', kind:'std', price:85, tax:'zero', icon:'\u{1F48A}', stock:240},
+  {sku:'PHARM-DISP-PK', barcode:'8964800900059', name:'Disprin Regular 300mg (10 Tabs)', dept:'medicine', kind:'std', price:35, tax:'zero', icon:'\u{1F48A}', stock:400},
+  {sku:'PHARM-RIG-TAB', barcode:'8964800900066', name:'Rigix 10mg Allergy Tabs (10s)', dept:'medicine', kind:'std', price:160, tax:'zero', icon:'\u{1F48A}', stock:150},
+  {sku:'PHARM-RSK-20', barcode:'8964800900073', name:'Risek 20mg Capsules (14s)', dept:'medicine', kind:'std', price:395, tax:'zero', icon:'\u{1F48A}', stock:110},
+  {sku:'PHARM-GAV-LIQ', barcode:'8964800900080', name:'Gaviscon Peppermint Liquid 120ml', dept:'medicine', kind:'std', price:280, tax:'zero', icon:'\u{1F37E}', stock:95},
+  {sku:'PHARM-STREP-HL', barcode:'8964800900097', name:'Strepsils Honey & Lemon (8 Lozenges)', dept:'medicine', kind:'std', price:120, tax:'standard', icon:'\u{1F36C}', stock:300},
+  {sku:'PHARM-PYO-SOL', barcode:'8964800900103', name:'Pyodine Antiseptic Solution 60ml', dept:'medicine', kind:'std', price:150, tax:'standard', icon:'\u{1F9FC}', stock:85},
+  {sku:'PHARM-N95-MSK', barcode:'8964800900110', name:'N95 Medical Protective Mask (5pc)', dept:'medicine', kind:'std', price:450, tax:'standard', icon:'\u{1F637}', stock:210},
+  {sku:'PHARM-DIG-THM', barcode:'8964800900127', name:'Digital Clinical Thermometer', dept:'medicine', kind:'std', price:750, tax:'standard', icon:'\u{1F321}\u{FE0F}', stock:45},
+  {sku:'PHARM-AID-KIT', barcode:'8964800900134', name:'Instant Home First Aid Kit', dept:'medicine', kind:'std', price:1450, tax:'standard', icon:'\u{1F9F0}', stock:30},
+  /* ---- HOME & LIVING (COMMENTED OUT) ----
   {sku:'8964600700011', barcode:'8964600700011', name:'Ceramic Dinner Set 24pc', dept:'home', kind:'std', price:6900, tax:'standard', icon:'\u{1F37D}\u{FE0F}', stock:20},
   {sku:'8964600700099', barcode:'8964600700099', name:'Non-Stick Cookware Set 5pc', dept:'home', kind:'std', price:8500, tax:'standard', icon:'\u{1F373}', stock:14},
   {sku:'8964600700155', barcode:'8964600700155', name:'Cotton Bedsheet Set (King)', dept:'home', kind:'std', price:3400, tax:'standard', icon:'\u{1F6CF}\u{FE0F}', stock:32},
+  */
   // ---- TOYS ----
   {sku:'8964700800011', barcode:'8964700800011', name:'Remote Control Car', dept:'toys', kind:'std', price:2600, tax:'standard', icon:'\u{1F697}', stock:28},
   {sku:'8964700800099', barcode:'8964700800099', name:'Building Blocks Set 120pc', dept:'toys', kind:'std', price:1850, tax:'standard', icon:'\u{1F9F1}', stock:40},

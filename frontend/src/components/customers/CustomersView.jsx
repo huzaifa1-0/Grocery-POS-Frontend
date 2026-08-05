@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useToast } from '../../hooks/useToast';
-import { apiGetCustomerHistory } from '../../services/api';
+import { apiGetCustomerHistory, apiGetCustomerAnalytics } from '../../services/api';
 import { logAudit } from '../../utils/auditLogger';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
@@ -22,6 +22,18 @@ export function CustomersView() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [retentionFilter, setRetentionFilter] = useState('This Year');
   const [aovFilter, setAovFilter] = useState('Customers');
+  const [analyticsData, setAnalyticsData] = useState(null);
+
+  // Fetch dynamic analytics from backend when filters change
+  useEffect(() => {
+    apiGetCustomerAnalytics(retentionFilter)
+      .then((data) => {
+        if (data && data.retention) {
+          setAnalyticsData(data);
+        }
+      })
+      .catch((err) => console.warn('Could not fetch customer analytics:', err.message));
+  }, [retentionFilter, aovFilter]);
 
   // Form states for adding customer
   const [name, setName] = useState('');
@@ -86,14 +98,62 @@ export function CustomersView() {
     return { avatar, lastPurchase, totalSpent };
   };
 
-  // Retention bars simulation data
-  const retentionBars = [
+  // Retention bars simulation data fallback
+  const fallbackRetentionBars = [
     { label: 'VIP', pct: 21, active: false },
     { label: 'Return', pct: 14, active: false },
     { label: 'Deal Seekers', pct: 26, active: true },
     { label: 'One-Time Buyers', pct: 29, active: false },
     { label: 'Subscription Customers', pct: 8, active: false },
   ];
+
+  const displayRetentionBars = analyticsData?.retention || fallbackRetentionBars;
+  const displayPeak = analyticsData?.peakCallout || { value: 15400, segment: 'Family Shoppers', label: 'AOV' };
+  const displayAovList = analyticsData?.aov || [
+    { category: 'VIP', aov: 3000 }, { category: 'Return', aov: 4000 }, { category: 'Deal', aov: 7000 },
+    { category: 'One-Time', aov: 5000 }, { category: 'Subs', aov: 2000 }, { category: 'Family', aov: 15400 },
+    { category: 'Bulk', aov: 8000 }, { category: 'Loyalty', aov: 4000 }
+  ];
+
+  // Dynamically generate smooth SVG wave curve based on backend AOV data
+  const generateAovWave = (data) => {
+    const xCoords = [10, 77, 144, 211, 278, 345, 412, 480];
+    if (!data || data.length === 0) return { path: "M 10,84 L 480,84", peakX: 245, peakY: 84 };
+    
+    // Determine maximum AOV to scale the Y axis (leave some padding at the top)
+    const maxAov = Math.max(...data.map(d => d.aov), 1000);
+    
+    // Map value to Y coordinate (84 is bottom, 11 is top)
+    const getY = (val) => 84 - ((val / maxAov) * 73);
+    
+    let path = `M ${xCoords[0]},${getY(data[0].aov)} `;
+    let peakX = xCoords[0];
+    let peakY = getY(data[0].aov);
+    let maxVal = data[0].aov;
+
+    for (let i = 1; i < data.length; i++) {
+      const x = xCoords[i];
+      const y = getY(data[i].aov);
+      if (data[i].aov > maxVal) {
+        maxVal = data[i].aov;
+        peakX = x;
+        peakY = y;
+      }
+      
+      const prevX = xCoords[i-1];
+      const prevY = getY(data[i-1].aov);
+      const cp1X = prevX + (x - prevX) / 2;
+      const cp1Y = prevY;
+      const cp2X = prevX + (x - prevX) / 2;
+      const cp2Y = y;
+      
+      path += `C ${cp1X},${cp1Y} ${cp2X},${cp2Y} ${x},${y} `;
+    }
+    
+    return { strokePath: path, fillPath: `${path} L 480,95 L 10,95 Z`, peakX, peakY };
+  };
+
+  const { strokePath, fillPath, peakX, peakY } = generateAovWave(displayAovList);
 
   return (
     <div className="customers-dashboard-layout">
@@ -123,9 +183,9 @@ export function CustomersView() {
 
           {/* BAR CHART GRAPH DISPLAY */}
           <div className="analytics-scroll-container">
-            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 120, paddingTop: 10, minWidth: 480 }}>
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 160, paddingTop: 10, minWidth: 480 }}>
               {/* Y-AXIS LABELS */}
-              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 16, paddingRight: 4 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 22, paddingRight: 4 }}>
                 <span>30%</span>
                 <span>25%</span>
                 <span>20%</span>
@@ -135,9 +195,9 @@ export function CustomersView() {
                 <span>0%</span>
               </div>
 
-              {/* SEGMENTED COLUMNS WITH LABELS ABOVE DOTTED LINE */}
-              <div style={{ flex: 1, display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '100%', paddingBottom: 6, borderBottom: '2px dotted #94A3B8', position: 'relative' }}>
-                {retentionBars.map((b, idx) => {
+              {/* SEGMENTED COLUMNS WITH LABELS ABOVE DASHED LINE */}
+              <div style={{ flex: 1, display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '100%', paddingBottom: 6, borderBottom: '1.5px dashed #CBD5E1', position: 'relative' }}>
+                {displayRetentionBars.map((b, idx) => {
                   const heightPx = (b.pct / 30) * 80;
                   return (
                     <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
@@ -201,9 +261,9 @@ export function CustomersView() {
 
           {/* AREA WAVE CHART DISPLAY */}
           <div className="analytics-scroll-container">
-            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 155, paddingTop: 45, minWidth: 480 }}>
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 190, paddingTop: 45, minWidth: 480 }}>
               {/* Y-AXIS LABELS */}
-              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 16, paddingRight: 4 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 22, paddingRight: 4 }}>
                 <span>30%</span>
                 <span>25%</span>
                 <span>20%</span>
@@ -213,17 +273,17 @@ export function CustomersView() {
                 <span>0%</span>
               </div>
 
-              {/* SVG SMOOTH WAVE GRAPH WITH LABELS ABOVE DOTTED LINE */}
-              <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '2px dotted #94A3B8', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6 }}>
+              {/* SVG SMOOTH WAVE GRAPH WITH LABELS ABOVE DASHED LINE */}
+              <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '1.5px dashed #CBD5E1', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6 }}>
                 
-                {/* CALLOUT BADGE ABOVE FAMILY POINT */}
-                <div style={{ position: 'absolute', top: 10, right: '22%', background: '#FEF2F2', border: '1.5px solid var(--af-red)', borderRadius: 12, padding: '4px 10px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center' }}>
-                  <div style={{ fontSize: 10, fontWeight: 900, color: 'var(--af-red)' }}>AOV</div>
-                  <div style={{ fontSize: 13.5, fontWeight: 900, color: '#0F172A' }}>Rs 15,400</div>
-                  <div style={{ fontSize: 9.5, color: '#64748B', fontWeight: 700 }}>Family Shoppers</div>
+                {/* CALLOUT BADGE POSITIONED OVER DYNAMIC PEAK */}
+                <div style={{ position: 'absolute', top: 5, left: `calc(${(peakX / 500) * 100}% - 55px)`, background: '#FFFFFF', border: '1.5px solid var(--af-red)', borderRadius: 10, padding: '8px 12px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center', minWidth: 110 }}>
+                  <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--af-red)', marginBottom: 2 }}>{displayPeak.label}</div>
+                  <div style={{ fontSize: 14, fontWeight: 900, color: '#0F172A', marginBottom: 2 }}>Rs {fmt(displayPeak.value).replace('Rs ', '')}</div>
+                  <div style={{ fontSize: 9.5, color: '#64748B', fontWeight: 600 }}>{displayPeak.segment}</div>
                 </div>
 
-                <svg width="100%" height="80" viewBox="0 0 500 80" style={{ overflow: 'visible' }}>
+                <svg width="100%" height="95" viewBox="0 0 500 95" style={{ overflow: 'visible' }}>
                   <defs>
                     <linearGradient id="afAovGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="var(--af-red)" stopOpacity="0.22" />
@@ -231,19 +291,18 @@ export function CustomersView() {
                     </linearGradient>
                   </defs>
                   
-                  {/* Smooth wave fill area */}
-                  <path d="M 10,69 Q 80,69 140,40 T 270,53 T 380,11 T 480,58 L 480,80 L 10,80 Z" fill="url(#afAovGrad)" />
+                  {/* Dynamic Smooth wave fill area */}
+                  <path d={fillPath} fill="url(#afAovGrad)" />
                   
-                  {/* Stroke curve */}
-                  <path d="M 10,69 Q 80,69 140,40 T 270,53 T 380,11 T 480,58" fill="none" stroke="var(--af-red)" strokeWidth="3.5" strokeLinecap="round" />
+                  {/* Dynamic Stroke curve */}
+                  <path d={strokePath} fill="none" stroke="var(--af-red)" strokeWidth="3.5" strokeLinecap="round" />
 
-                  {/* Highlight dot on Family peak */}
-                  <circle cx="380" cy="11" r="6" fill="#FFFFFF" stroke="var(--af-red)" strokeWidth="3" />
-                  <line x1="380" y1="17" x2="380" y2="80" stroke="var(--af-red)" strokeWidth="1.5" strokeDasharray="3 3" />
+                  {/* Dynamic Vertical Dotted Line from peak to x-axis */}
+                  <line x1={peakX} y1={peakY} x2={peakX} y2="95" stroke="var(--af-red)" strokeWidth="1.5" strokeDasharray="3 3" />
                 </svg>
 
-                {/* X-AXIS CATEGORY LABELS POSITIONED ABOVE DOTTED LINE */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#475569', padding: '0 8px', zIndex: 2 }}>
+                {/* X-AXIS CATEGORY LABELS POSITIONED ABOVE DASHED LINE */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800, color: '#475569', padding: '0 8px', zIndex: 2, marginTop: -15 }}>
                   <span>VIP</span>
                   <span>Return</span>
                   <span>Deal</span>

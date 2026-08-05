@@ -21,8 +21,7 @@ import {
 export function PaymentView() {
   const { lines, customer, fulfillment, paymentOnDelivery, clearCart } = useCartStore();
   const { subtotal, discountAmount, totalTax, grandTotal, itemCount } = useCartTotals();
-  const { adjustStock, updateCustomerLoyalty, addOrder } = useCatalogStore();
-  const { adjustStock, updateCustomerLoyalty, fetchCustomers } = useCatalogStore();
+  const { adjustStock, updateCustomerLoyalty, addOrder, fetchCustomers } = useCatalogStore();
   const { enqueueFbrInvoice } = useNetworkStore();
   const { addCashSale, fetchDrawerSession } = useDrawerStore();
   const { branch, employee } = useSessionStore();

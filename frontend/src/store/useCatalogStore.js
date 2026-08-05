@@ -10,6 +10,7 @@ import {
   apiGetCustomers,
   apiCreateCustomer,
   apiGetOrders,
+  apiCreateOrder,
   apiUpdateOrderStatus,
   apiGetSuppliers,
   apiCreateSupplier,
@@ -41,8 +42,25 @@ export const useCatalogStore = create((set, get) => ({
         apiGetPurchaseOrders().catch(() => null),
       ]);
       const updates = {};
-      if (apiDepts && Array.isArray(apiDepts) && apiDepts.length > 0) updates.departments = apiDepts;
-      if (apiProds && Array.isArray(apiProds) && apiProds.length > 0) updates.products = apiProds;
+      const excludedDepts = ['fresh', 'pet', 'apparel', 'home', 'electronics'];
+      if (apiDepts && Array.isArray(apiDepts) && apiDepts.length > 0) {
+        let filteredDepts = apiDepts.filter(d => !excludedDepts.includes(d.id));
+        DEPARTMENTS.forEach(loc => {
+          if (!filteredDepts.some(d => d.id === loc.id) && !excludedDepts.includes(loc.id)) {
+            filteredDepts.push(loc);
+          }
+        });
+        updates.departments = filteredDepts;
+      }
+      if (apiProds && Array.isArray(apiProds) && apiProds.length > 0) {
+        let filteredProds = apiProds.filter(p => !excludedDepts.includes(p.dept));
+        INITIAL_PRODUCTS.forEach(loc => {
+          if (!filteredProds.some(p => p.sku === loc.sku) && !excludedDepts.includes(loc.dept)) {
+            filteredProds.push(loc);
+          }
+        });
+        updates.products = filteredProds;
+      }
       if (apiCusts && Array.isArray(apiCusts)) updates.customers = apiCusts;
       if (apiOrds && Array.isArray(apiOrds)) {
         updates.orders = apiOrds.map((o) => ({
@@ -215,6 +233,11 @@ export const useCatalogStore = create((set, get) => ({
   addOrder: (order) => {
     set({ orders: [order, ...get().orders] });
     logAudit('ORDER_CREATED', `New POS order ${order.id} placed via ${order.channel} (${order.paymentMethod})`);
+
+    // Persist new POS order to backend server
+    apiCreateOrder(order).catch((err) =>
+      console.warn(`Failed to persist new POS order ${order.id} to server:`, err.message)
+    );
   },
 
   receivePurchaseOrder: (poId) => {

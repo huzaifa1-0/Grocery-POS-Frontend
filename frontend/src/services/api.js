@@ -93,6 +93,13 @@ export const apiGetProducts = (dept = 'all', search = '') => {
   return request(`/catalog/products${queryString}`);
 };
 
+export const apiGetProductByBarcode = (barcode) => request(`/catalog/products/barcode/${encodeURIComponent(barcode)}`);
+export const apiGetProductByPlu = (plu) => request(`/catalog/products/plu/${encodeURIComponent(plu)}`);
+export const apiGetProductVariants = (sku) => request(`/catalog/products/${encodeURIComponent(sku)}/variants`);
+export const apiGetProductSerials = (sku, status = '') => {
+  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+  return request(`/catalog/products/${encodeURIComponent(sku)}/serials${query}`);
+};
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 // 3. CUSTOMER CRM, LOYALTY & GIFT CARDS
@@ -124,6 +131,11 @@ export const apiUpdateCustomerLoyalty = (id, deltaPoints) =>
     method: 'PATCH',
     body: JSON.stringify({ deltaPoints }),
   });
+
+export const apiGetCustomerAnalytics = (timeframe = '') => {
+  const query = timeframe ? `?timeframe=${encodeURIComponent(timeframe)}` : '';
+  return request(`/customers/analytics${query}`);
+};
 
 export const apiGetGiftCard = (code) => request(`/gift-cards/${encodeURIComponent(code)}`);
 

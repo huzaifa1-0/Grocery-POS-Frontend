@@ -182,144 +182,22 @@ export function ReportsView() {
       .catch((err) => console.warn('Could not load department sales from backend:', err.message));
   }, [kpiTimeframe, timeframe, deptTimeframe]);
 
-  // Aggregate stats from transactions or fallback to demo numbers
-  const calculatedSales = transactions.reduce((acc, t) => acc + (t.total || 0), 0);
-  const calculatedTax = transactions.reduce((acc, t) => acc + (t.tax || 0), 0);
-  const baseSales = calculatedSales > 0 ? calculatedSales : 185400;
-  const baseTax = calculatedTax > 0 ? calculatedTax : 28281;
-  const baseTxCount = transactions.length > 0 ? transactions.length : 24;
-  const baseAvgBasket = Math.round(baseSales / baseTxCount);
+  // Strictly calculate KPI analytics from real backend stats without mock multipliers or fallback assumptions
+  const totalSales = serverStats?.totalSales ?? transactions.reduce((acc, t) => acc + (t.total || 0), 0);
+  const totalTax = serverStats?.totalTax ?? transactions.reduce((acc, t) => acc + (t.tax || 0), 0);
+  const totalTxCount = serverStats?.transactionCount ?? transactions.length;
+  const avgBasket = totalTxCount > 0 ? Math.round(totalSales / totalTxCount) : 0;
 
-  // Dynamic multiplier based on KPI timeframe selection
-  const kpiMultipliers = {
-    "Today's Shifts": { mult: 1, label: '+14.2% vs yesterday', sub: 'Target: Rs 200k' },
-    'Yesterday': { mult: 0.88, label: '+8.4% vs prev day', sub: 'Target: Rs 180k' },
-    'Last 7 Days': { mult: 6.8, label: '+19.5% weekly yield', sub: 'Target: Rs 1.4M' },
-    'This Month': { mult: 28.5, label: '+24.1% monthly yield', sub: 'Target: Rs 5.5M' },
-  };
-  const currentKpiConfig = kpiMultipliers[kpiTimeframe] || kpiMultipliers["Today's Shifts"];
-  const totalSales = serverStats && serverStats.totalSales > 0 ? serverStats.totalSales : Math.round(baseSales * currentKpiConfig.mult);
-  const totalTax = serverStats && serverStats.totalTax > 0 ? serverStats.totalTax : Math.round(baseTax * currentKpiConfig.mult);
-  const totalTxCount = serverStats && serverStats.transactionCount > 0 ? serverStats.transactionCount : Math.max(1, Math.round(baseTxCount * (currentKpiConfig.mult === 1 ? 1 : currentKpiConfig.mult * 0.95)));
-  const avgBasket = Math.round(totalSales / (totalTxCount || 1));
-
-  // Mock hourly sales data with dynamic timeframe switching
-  const chartDatasets = {
-    "Today's Shifts": [
-      { time: '09:00', sales: 12400, transactions: 8 },
-      { time: '11:00', sales: 45200, transactions: 24 },
-      { time: '13:00', sales: 38900, transactions: 19 },
-      { time: '15:00', sales: 62400, transactions: 31 },
-      { time: '17:00', sales: 89100, transactions: 42 },
-      { time: '19:00', sales: 114500, transactions: 58 },
-      { time: '21:00', sales: 74200, transactions: 36 },
-    ],
-    'Yesterday': [
-      { time: '09:00', sales: 18400, transactions: 11 },
-      { time: '11:00', sales: 39200, transactions: 21 },
-      { time: '13:00', sales: 42900, transactions: 23 },
-      { time: '15:00', sales: 51400, transactions: 27 },
-      { time: '17:00', sales: 79100, transactions: 38 },
-      { time: '19:00', sales: 98500, transactions: 49 },
-      { time: '21:00', sales: 62200, transactions: 30 },
-    ],
-    'Last 7 Days': [
-      { time: 'Mon', sales: 245000, transactions: 142 },
-      { time: 'Tue', sales: 312000, transactions: 188 },
-      { time: 'Wed', sales: 289000, transactions: 165 },
-      { time: 'Thu', sales: 362000, transactions: 210 },
-      { time: 'Fri', sales: 489000, transactions: 290 },
-      { time: 'Sat', sales: 562000, transactions: 334 },
-      { time: 'Sun', sales: 421000, transactions: 251 },
-    ],
+  const currentKpiConfig = {
+    label: serverStats ? 'Live SQLite Yield' : 'Local POS Buffer',
+    sub: 'FBR Tier-1 Verified',
   };
 
-  const hourlyData = (serverStats && Array.isArray(serverStats.trends) && serverStats.trends.length > 0) ? serverStats.trends : (chartDatasets[timeframe] || chartDatasets["Today's Shifts"]);
-
-  // Category distribution data with dynamic monthly switching
-  const deptDatasets = {
-    'This Month': [
-      { name: 'Fresh & Grocery', value: 65400, color: '#10B981', share: '36%', growth: '+14.5%' },
-      { name: 'Apparel & Fashion', value: 48200, color: '#F59E0B', share: '26%', growth: '+8.2%' },
-      { name: 'Electronics & Gadgets', value: 51800, color: '#3B82F6', share: '28%', growth: '+22.1%' },
-      { name: 'Beauty & Care', value: 18600, color: '#9333EA', share: '10%', growth: '+5.4%' },
-    ],
-    'Last Month': [
-      { name: 'Fresh & Grocery', value: 58000, color: '#10B981', share: '38%', growth: '+9.1%' },
-      { name: 'Apparel & Fashion', value: 44500, color: '#F59E0B', share: '29%', growth: '-2.1%' },
-      { name: 'Electronics & Gadgets', value: 36200, color: '#3B82F6', share: '23%', growth: '+18.4%' },
-      { name: 'Beauty & Care', value: 15400, color: '#9333EA', share: '10%', growth: '+3.0%' },
-    ],
-  };
-
-  const deptData = (serverDepts && serverDepts.length > 0) ? serverDepts : (deptDatasets[deptTimeframe] || deptDatasets['This Month']);
+  const hourlyData = (serverStats && Array.isArray(serverStats.trends)) ? serverStats.trends : [];
+  const deptData = (serverDepts && Array.isArray(serverDepts)) ? serverDepts : [];
   const totalDeptSales = deptData.reduce((acc, d) => acc + d.value, 0);
 
-  // Fallback demo transactions if session history is empty
-  const fallbackInvoices = [
-    {
-      inv: 'INV-20260804-009',
-      ts: Date.now() - 14 * 60000,
-      cashier: 'Usman Tariq (#EMP-101)',
-      tenders: ['VISA CARD'],
-      tax: 2315,
-      total: 15280,
-      fbrStatus: 'SYNCED',
-      fbrInvoiceNumber: 'FBR-IRIS-9928104',
-      items: [
-        { name: 'Olpers Milk Full Cream 1L x4', qty: 4, price: 2320 },
-        { name: 'Nestle Cerelac Wheat 400g', qty: 2, price: 2100 },
-        { name: 'Surf Excel Matic Top Load 3kg', qty: 1, price: 3450 },
-        { name: 'Dawlance Handheld Garment Steamer', qty: 1, price: 7410 },
-      ],
-    },
-    {
-      inv: 'INV-20260804-008',
-      ts: Date.now() - 42 * 60000,
-      cashier: 'Zeeshan Ali (#EMP-102)',
-      tenders: ['CASH'],
-      tax: 890,
-      total: 5870,
-      fbrStatus: 'SYNCED',
-      fbrInvoiceNumber: 'FBR-IRIS-9928089',
-      items: [
-        { name: 'Dalda Sunflo Flower Oil 5L', qty: 1, price: 3250 },
-        { name: 'Tapal Danedar Economy Pack 900g', qty: 1, price: 1780 },
-        { name: 'National Himalayan Pink Salt', qty: 2, price: 840 },
-      ],
-    },
-    {
-      inv: 'INV-20260804-007',
-      ts: Date.now() - 85 * 60000,
-      cashier: 'Hamza Mehmood (#EMP-103)',
-      tenders: ['JAZZCASH QR', 'CASH'],
-      tax: 3480,
-      total: 22950,
-      fbrStatus: 'OFFLINE_QUEUED',
-      fbrInvoiceNumber: 'BUFFERED-8842-QUEUE',
-      items: [
-        { name: 'Kenwood Food Processor 800W', qty: 1, price: 18500 },
-        { name: 'Gree Ceiling Fan 56 inch Blue', qty: 1, price: 4450 },
-      ],
-    },
-    {
-      inv: 'INV-20260804-006',
-      ts: Date.now() - 130 * 60000,
-      cashier: 'Usman Tariq (#EMP-101)',
-      tenders: ['CASH'],
-      tax: 620,
-      total: 4100,
-      fbrStatus: 'SYNCED',
-      fbrInvoiceNumber: 'FBR-IRIS-9927950',
-      items: [
-        { name: 'Dawn Extra Virile White Bread', qty: 2, price: 440 },
-        { name: 'Adams Fresh Cheddar Cheese 500g', qty: 1, price: 1850 },
-        { name: 'Quaker Whole Grain Oats 800g', qty: 1, price: 1810 },
-      ],
-    },
-  ];
-
-  const rawAuditInvoices = transactions.length > 0 ? transactions : fallbackInvoices;
+  const rawAuditInvoices = transactions || [];
 
   // Filter transactions for audit ledger
   const filteredAudit = rawAuditInvoices.filter((r) => {

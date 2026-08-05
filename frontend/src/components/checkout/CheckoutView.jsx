@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import React, { useState, useEffect } from 'react';
 import { ScanBar } from './ScanBar';
 import { DepartmentTabs } from './DepartmentTabs';
 import { ProductGrid } from './ProductGrid';
@@ -18,7 +17,7 @@ import { FileText, ChevronDown, CheckCircle, Clock, ArrowUpRight, Tag, ArrowUpDo
 export function CheckoutView() {
   const { addLine, heldOrders, lines } = useCartStore();
   const { transactions } = useNetworkStore();
-  const { products } = useCatalogStore();
+  const { products, fetchProducts } = useCatalogStore();
   const { success, info } = useToast();
 
   // Dropdowns
@@ -52,9 +51,7 @@ export function CheckoutView() {
   }, []);
 
   // Dialog state for scan-triggered modals
-  const { fetchProducts } = useCatalogStore();
   const { fetchPromotions } = useAdminStore();
-  const { success, info } = useToast();
 
   useEffect(() => {
     if (fetchProducts) fetchProducts();
