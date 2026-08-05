@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useToast } from '../../hooks/useToast';
 import { Button } from '../common/Button';
@@ -7,7 +7,7 @@ import { fmt } from '../../utils/currency';
 import { Boxes, Truck, AlertTriangle, Search, CheckCircle, RefreshCw, Trash2, Package, Clock, ClipboardList, Users, ArrowUpRight, SlidersHorizontal, Sparkles } from 'lucide-react';
 
 export function InventoryView() {
-  const { products, suppliers, purchaseOrders, adjustStock, receivePurchaseOrder, fetchCatalog, addSupplier, createPurchaseOrder } = useCatalogStore();
+  const { products = [], suppliers = [], purchaseOrders = [], adjustStock, receivePurchaseOrder, fetchCatalog, addSupplier, createPurchaseOrder } = useCatalogStore();
   const { success, error, info } = useToast();
 
   const [search, setSearch] = useState('');
@@ -19,6 +19,10 @@ export function InventoryView() {
   const [vendorCat, setVendorCat] = useState('Grocery & Fresh');
   const [vendorTerms, setVendorTerms] = useState('Net 30');
   const [vendorLead, setVendorLead] = useState('5');
+
+  useEffect(() => {
+    if (fetchCatalog) fetchCatalog();
+  }, [fetchCatalog]);
 
   const handleAddVendor = (e) => {
     e.preventDefault();
@@ -32,7 +36,7 @@ export function InventoryView() {
   };
 
   // Filter products by search query
-  const filteredProducts = products.filter(
+  const filteredProducts = (products || []).filter(
     (p) =>
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       p.sku.toLowerCase().includes(search.toLowerCase()) ||
@@ -40,7 +44,7 @@ export function InventoryView() {
   );
 
   // Filter perishable/monitorable items for Expiry & Waste Management
-  const wasteMonitorItems = products.filter(
+  const wasteMonitorItems = (products || []).filter(
     (p, idx) => p.stock > 0 && (p.dept === 'dairy' || p.dept === 'beverages' || p.dept === 'grocery' || idx < 5)
   ).slice(0, 6);
 
@@ -227,12 +231,12 @@ export function InventoryView() {
               type="button" 
               className="inventory-main-btn"
               onClick={() => {
-                const lowStockItems = products.filter(p => p.stock < 15).map(p => ({ sku: p.sku, name: p.name, qty: 30 }));
+                const lowStockItems = (products || []).filter(p => p.stock < 15).map(p => ({ sku: p.sku, name: p.name, qty: 30 }));
                 if (lowStockItems.length === 0) {
                   info('All store inventory levels are optimal (>15 units). No automated requisition required.');
                   return;
                 }
-                const supplierName = suppliers.length > 0 ? suppliers[0].name : 'Al-Fatah Wholesale Distributor';
+                const supplierName = (suppliers || []).length > 0 ? suppliers[0].name : 'Al-Fatah Wholesale Distributor';
                 createPurchaseOrder({ supplier: supplierName, items: lowStockItems, eta: '2 Days' });
                 success(`Created automated stock replenishment PO for ${lowStockItems.length} low-stock item(s) from ${supplierName}!`);
               }}

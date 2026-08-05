@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useAdminStore } from '../../store/useAdminStore';
 import { useToast } from '../../hooks/useToast';
@@ -26,6 +26,10 @@ export function OrdersView() {
   const [pipelineTimeframe, setPipelineTimeframe] = useState("Today's Shifts");
   const [velocityDimension, setVelocityDimension] = useState('Delivery vs Pickup');
   const [expandedOrders, setExpandedOrders] = useState({});
+
+  useEffect(() => {
+    if (fetchOrders) fetchOrders();
+  }, [fetchOrders]);
 
   const toggleExpand = (id, e) => {
     if (e) e.stopPropagation();
