@@ -11,7 +11,7 @@ import {
 } from '../services/api';
 
 export const useAdminStore = create((set, get) => ({
-  promotions: INITIAL_PROMOTIONS,
+  promotions: [],
   rbacUsers: EMPLOYEES.map((e) => ({ ...e, active: true })),
   hardwareStatus: {
     receiptPrinter: 'Online (USB-EP-300)',
@@ -35,7 +35,7 @@ export const useAdminStore = create((set, get) => ({
         apiGetEmployees().catch(() => null),
       ]);
       const updates = {};
-      if (apiPromos && Array.isArray(apiPromos) && apiPromos.length > 0) updates.promotions = apiPromos;
+      if (apiPromos && Array.isArray(apiPromos)) updates.promotions = apiPromos;
       if (apiEmps && Array.isArray(apiEmps) && apiEmps.length > 0) updates.rbacUsers = apiEmps;
       
       set(updates);

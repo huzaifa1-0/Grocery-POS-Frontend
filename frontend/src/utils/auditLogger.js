@@ -1,8 +1,6 @@
 import { apiCreateAuditLog, apiGetAuditLogs } from '../services/api';
 
-let auditLogs = [
-  { ts: Date.now() - 3600000, action: 'SYSTEM_START', detail: 'Al-Fatah POS React system initialized', actor: 'System' }
-];
+let auditLogs = [];
 
 export function logAudit(action, detail, actor = 'System') {
   const entry = {

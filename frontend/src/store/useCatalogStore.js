@@ -24,10 +24,10 @@ import {
 export const useCatalogStore = create((set, get) => ({
   departments: DEPARTMENTS,
   products: INITIAL_PRODUCTS,
-  customers: INITIAL_CUSTOMERS,
-  orders: INITIAL_ORDERS,
-  suppliers: INITIAL_SUPPLIERS,
-  purchaseOrders: INITIAL_PURCHASE_ORDERS,
+  customers: [],
+  orders: [],
+  suppliers: [],
+  purchaseOrders: [],
   isSynced: false,
 
   fetchCatalog: async () => {
@@ -44,14 +44,14 @@ export const useCatalogStore = create((set, get) => ({
       if (apiDepts && Array.isArray(apiDepts) && apiDepts.length > 0) updates.departments = apiDepts;
       if (apiProds && Array.isArray(apiProds) && apiProds.length > 0) updates.products = apiProds;
       if (apiCusts && Array.isArray(apiCusts)) updates.customers = apiCusts;
-      if (apiOrds && Array.isArray(apiOrds) && apiOrds.length > 0) {
+      if (apiOrds && Array.isArray(apiOrds)) {
         updates.orders = apiOrds.map((o) => ({
           ...o,
           placedAt: typeof o.placedAt === 'number' ? o.placedAt : new Date(o.placedAt || Date.now()).getTime(),
         }));
       }
-      if (apiSupps && Array.isArray(apiSupps) && apiSupps.length > 0) updates.suppliers = apiSupps;
-      if (apiPOs && Array.isArray(apiPOs) && apiPOs.length > 0) updates.purchaseOrders = apiPOs;
+      if (apiSupps && Array.isArray(apiSupps)) updates.suppliers = apiSupps;
+      if (apiPOs && Array.isArray(apiPOs)) updates.purchaseOrders = apiPOs;
 
       updates.isSynced = true;
       set(updates);
