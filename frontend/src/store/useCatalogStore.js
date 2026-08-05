@@ -7,6 +7,7 @@ import { logAudit } from '../utils/auditLogger';
 import {
   apiGetDepartments,
   apiGetProducts,
+  apiCreateProduct,
   apiGetCustomers,
   apiCreateCustomer,
   apiGetOrders,
@@ -90,6 +91,37 @@ export const useCatalogStore = create((set, get) => ({
     } catch (err) {
       console.warn('Failed to fetch catalog products from API:', err.message);
     }
+  },
+
+  addProduct: async (productData) => {
+    const tempSku = productData.sku || (productData.barcode ? `SKU-${productData.barcode}` : `SKU-${Date.now()}`);
+    let newProd = {
+      sku: tempSku,
+      name: productData.name || 'New Scanned Item',
+      dept: productData.dept || 'fresh',
+      kind: productData.kind || 'std',
+      price: Number(productData.price || 100),
+      tax: productData.tax || 'standard',
+      icon: productData.icon || '📦',
+      stock: Number(productData.stock ?? 100),
+      barcode: productData.barcode || '',
+    };
+    set({ products: [newProd, ...get().products] });
+    logAudit('NEW_PRODUCT', `Registered inventory item ${newProd.name} (Barcode: ${newProd.barcode})`);
+
+    try {
+      const saved = await apiCreateProduct(newProd);
+      if (saved && saved.sku) {
+        newProd = { ...newProd, ...saved };
+        set({
+          products: get().products.map((p) => (p.sku === tempSku ? newProd : p)),
+        });
+      }
+    } catch (err) {
+      console.warn('Could not sync new product to backend immediately:', err.message);
+    }
+
+    return newProd;
   },
 
   fetchCustomers: async () => {

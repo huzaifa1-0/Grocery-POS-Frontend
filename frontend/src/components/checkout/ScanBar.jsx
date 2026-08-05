@@ -5,12 +5,16 @@ import { useToast } from '../../hooks/useToast';
 import { socketService } from '../../services/socket';
 import { Html5Qrcode } from 'html5-qrcode';
 import QRCode from 'react-qr-code';
-import { Search, Barcode, Scale, Camera, Smartphone, X, Wifi, CheckCircle2, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Search, Barcode, Scale, Camera, Smartphone, X, Wifi, CheckCircle2, RefreshCw, AlertTriangle, Plus, Package } from 'lucide-react';
 
 export function ScanBar({ onSelectProduct }) {
   const { search, setSearch } = useCartStore();
-  const { products } = useCatalogStore();
+  const { products, addProduct } = useCatalogStore();
   const { error, success, info } = useToast();
+
+  const [unrecognizedCode, setUnrecognizedCode] = useState(null);
+  const [newProdName, setNewProdName] = useState('');
+  const [newProdPrice, setNewProdPrice] = useState('');
 
   // Option 2: Native Web Camera Barcode Scanner Modal State
   const [showCameraModal, setShowCameraModal] = useState(false);
@@ -28,19 +32,59 @@ export function ScanBar({ onSelectProduct }) {
   const handleIncomingBarcode = (rawCode) => {
     if (!rawCode) return;
     const term = rawCode.trim().toLowerCase();
-    
-    // Search exact match in catalog by SKU or Barcode
-    const match = products.find(
-      (p) => p.sku.toLowerCase() === term || (p.barcode && p.barcode.toLowerCase() === term)
-    );
+    const cleanNumber = term.replace(/^0+/, ''); // strip leading zeroes for flexible UPC-A and EAN-13 matching
+
+    // Access freshest state directly from store to prevent React closure staleness
+    const latestProducts = useCatalogStore.getState().products || products;
+
+    // Search match in catalog by SKU or Barcode (exact or zero-normalized)
+    const match = latestProducts.find((p) => {
+      const pSku = (p.sku || '').toLowerCase();
+      const pBar = (p.barcode || '').toLowerCase();
+      const pBarClean = pBar.replace(/^0+/, '');
+      return (
+        pSku === term ||
+        pBar === term ||
+        (pBarClean && cleanNumber && pBarClean === cleanNumber)
+      );
+    });
+
+    // Haptic / audio feedback on smartphones
+    if (navigator && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(match ? [70, 50, 70] : [200]);
+    }
 
     if (match) {
       onSelectProduct(match);
       success(`⚡ Scanned & Added: ${match.name} (Rs. ${match.price})`);
       setLastScannedCode({ name: match.name, code: rawCode, time: new Date().toLocaleTimeString() });
+      setUnrecognizedCode(null);
     } else {
-      error(`❌ No catalog item matched barcode or SKU: "${rawCode}"`);
+      // Unrecognized real-world barcode: allow instant on-the-fly registration!
+      error(`No catalog item found for barcode "${rawCode}". You can quickly register & add it now!`);
+      setUnrecognizedCode(rawCode);
     }
+  };
+
+  const handleQuickRegister = async () => {
+    if (!unrecognizedCode || !newProdName.trim() || !newProdPrice) {
+      error('Please enter a valid product name and price to register this item.');
+      return;
+    }
+    const created = await addProduct({
+      name: newProdName.trim(),
+      price: Number(newProdPrice),
+      barcode: unrecognizedCode,
+      stock: 100,
+      dept: 'fresh',
+      tax: 'standard',
+    });
+    success(`✨ Registered & Added to Cart: ${created.name} (Rs ${created.price})`);
+    onSelectProduct(created);
+    setLastScannedCode({ name: created.name, code: unrecognizedCode, time: new Date().toLocaleTimeString() });
+    setUnrecognizedCode(null);
+    setNewProdName('');
+    setNewProdPrice('');
   };
 
   const handleKeyDown = (e) => {
@@ -234,27 +278,51 @@ export function ScanBar({ onSelectProduct }) {
               )}
             </div>
 
-            <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <div style={{ flex: 1, padding: '12px 14px', background: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.3)', borderRadius: 14, fontSize: 12.5, color: '#38BDF8', display: 'flex', alignItems: 'center', gap: 10 }}>
-                <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
-                <span>Aim your webcam or tablet camera directly at any product barcode. Items auto-populate into your cart!</span>
+            {unrecognizedCode ? (
+              <div style={{ marginTop: 16, padding: '16px', background: '#1E293B', border: '1.5px solid var(--af-gold, #F59E0B)', borderRadius: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#FBBF24', fontWeight: 900, fontSize: 14 }}>
+                    <Package size={20} />
+                    <span>New Barcode Detected: {unrecognizedCode}</span>
+                  </div>
+                  <button type="button" onClick={() => setUnrecognizedCode(null)} style={{ background: 'transparent', border: 'none', color: '#94A3B8', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>
+                    Cancel
+                  </button>
+                </div>
+                <div style={{ fontSize: 12.5, color: '#CBD5E1', marginBottom: 12 }}>
+                  This scanned barcode isn't in your inventory yet. Enter a Name and Price to instantly register it & add to cart!
+                </div>
+                <div style={{ display: 'flex', gap: 10 }}>
+                  <input
+                    type="text"
+                    placeholder="Item Name (e.g. Nestle Water 500ml)"
+                    value={newProdName}
+                    onChange={(e) => setNewProdName(e.target.value)}
+                    style={{ flex: 2, padding: '10px 14px', borderRadius: 10, background: '#020617', border: '1px solid #475569', color: '#FFF', fontSize: 13, outline: 'none' }}
+                  />
+                  <input
+                    type="number"
+                    placeholder="Price (Rs)"
+                    value={newProdPrice}
+                    onChange={(e) => setNewProdPrice(e.target.value)}
+                    style={{ flex: 1, padding: '10px 14px', borderRadius: 10, background: '#020617', border: '1px solid #475569', color: '#FFF', fontSize: 13, outline: 'none' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleQuickRegister}
+                    style={{ padding: '10px 18px', background: '#10B981', color: '#FFF', border: 'none', borderRadius: 10, fontWeight: 800, fontSize: 13, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}
+                  >
+                    <Plus size={16} />
+                    <span>Add & Scan</span>
+                  </button>
+                </div>
               </div>
-
-              {/* QUICK SIMULATOR BUTTON INSIDE MODAL */}
-              <button
-                type="button"
-                onClick={() => { testQuickScan('8964000101234'); }}
-                style={{
-                  padding: '12px 16px', background: '#1E293B', color: '#FBBF24', border: '1px solid #334155',
-                  borderRadius: 14, fontWeight: 800, fontSize: 12.5, cursor: 'pointer', whiteSpace: 'nowrap',
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.3)'
-                }}
-                title="Simulate optical recognition of Olpers Milk barcode if camera is unavailable"
-              >
-                <span>⚡ Simulate Scan</span>
-                <span style={{ fontSize: 10, color: '#94A3B8', fontWeight: 600 }}>Olpers Milk (8964...)</span>
-              </button>
-            </div>
+            ) : (
+              <div style={{ marginTop: 16, padding: '12px 16px', background: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.3)', borderRadius: 14, fontSize: 13, color: '#38BDF8', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
+                <span>Aim your mobile camera or webcam directly at any product barcode. Recognized items instantly populate into your cart!</span>
+              </div>
+            )}
           </div>
         </div>
       )}

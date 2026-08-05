@@ -210,48 +210,6 @@ export function MobileScannerView() {
         </div>
       </div>
 
-      {/* QUICK TEST SIMULATION DECK (FOR LAPTOPS & INSTANT TESTING) */}
-      <div style={{
-        background: '#1E293B',
-        borderRadius: 18,
-        padding: '18px',
-        border: '1px solid #334155',
-        marginBottom: 24
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#FBBF24', fontWeight: 800, fontSize: 13.5, marginBottom: 12 }}>
-          <Zap size={18} />
-          <span>Quick Wireless Test Deck (Simulate Scans)</span>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
-          <button
-            type="button"
-            onClick={() => handleBarcodeScanned('8964000101234')}
-            style={{
-              padding: '13px 16px', borderRadius: 12, background: 'var(--af-red, #DC2626)', color: '#FFF', border: 'none',
-              fontWeight: 800, fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              boxShadow: '0 4px 14px rgba(220, 38, 38, 0.4)'
-            }}
-          >
-            <span>🥛 Scan Olpers Milk (8964000101234)</span>
-            <span style={{ fontSize: 12, background: 'rgba(0,0,0,0.2)', padding: '4px 8px', borderRadius: 6 }}>Send 🚀</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleBarcodeScanned('8961012345678')}
-            style={{
-              padding: '13px 16px', borderRadius: 12, background: '#059669', color: '#FFF', border: 'none',
-              fontWeight: 800, fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              boxShadow: '0 4px 14px rgba(5, 150, 105, 0.3)'
-            }}
-          >
-            <span>🍞 Scan Sunfort Bread (8961012345678)</span>
-            <span style={{ fontSize: 12, background: 'rgba(0,0,0,0.2)', padding: '4px 8px', borderRadius: 6 }}>Send 🚀</span>
-          </button>
-        </div>
-      </div>
-
       {/* LIVE TRANSMITTED HISTORY DECK */}
       <div style={{ flex: 1 }}>
         <h3 style={{ fontSize: 14, fontWeight: 800, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -261,7 +219,7 @@ export function MobileScannerView() {
 
         {scannedHistory.length === 0 ? (
           <div style={{ padding: 24, textAlign: 'center', color: '#64748B', background: '#1E293B', borderRadius: 16, border: '1px dashed #334155', fontSize: 13 }}>
-            No barcodes beamed yet in this session. Aim camera at a product barcode or click a quick test simulation button above!
+            No barcodes beamed yet in this session. Aim your mobile phone camera directly at any physical packaging barcode to beam it to the POS terminal!
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
