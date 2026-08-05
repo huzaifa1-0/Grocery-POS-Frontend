@@ -4,14 +4,17 @@ import { DepartmentTabs } from './DepartmentTabs';
 import { ProductGrid } from './ProductGrid';
 import { CartPanel } from './CartPanel';
 import { useCartStore } from '../../store/useCartStore';
+import { useNetworkStore } from '../../store/useNetworkStore';
 import { ScaleModal } from './ScaleModal';
 import { VariantModal } from './VariantModal';
 import { SerialModal } from './SerialModal';
 import { useToast } from '../../hooks/useToast';
+import { fmt } from '../../utils/currency';
 import { FileText, ChevronDown, CheckCircle, Clock, ArrowUpRight } from 'lucide-react';
 
 export function CheckoutView() {
   const { addLine, heldOrders } = useCartStore();
+  const { transactions } = useNetworkStore();
   const { success, info } = useToast();
 
   // Dialog handling when product is selected via scan bar or short keys
@@ -38,12 +41,9 @@ export function CheckoutView() {
     success(`Added ${product.name} to transaction`);
   };
 
-  // Simulated live billing transactions list (mirroring FastCart reference layout)
-  const simulatedHistory = [
-    { id: '#1023', name: 'Emma Wilson', items: 9, total: 'Rs. 7,350', status: 'FBR Fiscalized', time: '12:45 PM', avatar: '👩' },
-    { id: '#1024', name: 'Liam Johnson', items: 15, total: 'Rs. 18,450', status: 'Completed', time: '12:30 PM', avatar: '👨‍🦱' },
-    { id: '#1025', name: 'Sophia Brown', items: 5, total: 'Rs. 3,125', status: 'Completed', time: '12:15 PM', avatar: '👧' },
-  ];
+  // Live billing transactions slice from synchronized network store
+  const recentInvoices = (transactions || []).slice(0, 6);
+  const avatarSymbols = ['🛍️', '🛒', '📦', '💳', '✨', '🏷️'];
 
   return (
     <div className="checkout-layout">
@@ -87,7 +87,7 @@ export function CheckoutView() {
               <div style={{ width: 34, height: 34, borderRadius: 10, background: 'rgba(14,165,233,0.1)', color: '#0EA5E9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <FileText size={18} strokeWidth={2.5} />
               </div>
-              <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0F172A', margin: 0 }}>Billing History &amp; Held Queue</h3>
+              <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0F172A', margin: 0 }}>Live Billing &amp; Held Queue</h3>
             </div>
 
             <div style={{ display: 'flex', gap: 6 }}>
@@ -121,39 +121,39 @@ export function CheckoutView() {
               ))
             )}
 
-            {simulatedHistory.map((tx, idx) => (
+            {recentInvoices.map((tx, idx) => (
               <div
-                key={tx.id}
+                key={tx.inv || idx}
                 className={`billing-row-item ${idx === 0 && heldOrders.length === 0 ? 'active-highlight' : ''}`}
-                onClick={() => info(`View FBR Tier-1 invoice details for receipt ${tx.id}`)}
+                onClick={() => info(`Invoice ${tx.inv}: FBR Status is ${tx.fbrStatus || 'SYNCED'}`)}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 200 }}>
                   <div style={{ width: 40, height: 40, borderRadius: 12, background: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.2)' : '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>
-                    {tx.avatar}
+                    {avatarSymbols[idx % avatarSymbols.length]}
                   </div>
                   <div>
                     <div style={{ fontSize: 14.5, fontWeight: 900, color: idx === 0 && heldOrders.length === 0 ? '#FFFFFF' : '#0F172A' }}>
-                      {tx.name}
+                      {tx.customer ? tx.customer.name : 'Walk-In Shopper'}
                     </div>
                     <div style={{ fontSize: 12, color: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.85)' : '#64748B', fontWeight: 600 }}>
-                      {tx.id} &middot; {tx.time}
+                      {tx.inv} &middot; {new Date(tx.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 11, textTransform: 'uppercase', color: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.75)' : '#64748B', fontWeight: 700 }}>Total items</div>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: idx === 0 && heldOrders.length === 0 ? '#FFFFFF' : '#0F172A' }}>{tx.items}</div>
+                  <div style={{ fontSize: 11, textTransform: 'uppercase', color: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.75)' : '#64748B', fontWeight: 700 }}>Items Count</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: idx === 0 && heldOrders.length === 0 ? '#FFFFFF' : '#0F172A' }}>{tx.items?.length || 1}</div>
                 </div>
 
                 <div>
                   <div style={{ fontSize: 11, textTransform: 'uppercase', color: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.75)' : '#64748B', fontWeight: 700 }}>Total Amount</div>
-                  <div style={{ fontSize: 16, fontWeight: 900, color: idx === 0 && heldOrders.length === 0 ? '#FFFFFF' : 'var(--af-red)' }}>{tx.total}</div>
+                  <div style={{ fontSize: 16, fontWeight: 900, color: idx === 0 && heldOrders.length === 0 ? '#FFFFFF' : 'var(--af-red)' }}>{fmt(tx.total)}</div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span style={{ fontSize: 12, fontWeight: 800, padding: '4px 10px', borderRadius: 99, background: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.2)' : '#E0F2FE', color: idx === 0 && heldOrders.length === 0 ? '#FFFFFF' : '#0369A1' }}>
-                    {tx.status}
+                    {tx.fbrStatus || 'SYNCED'}
                   </span>
                   <div style={{ width: 34, height: 34, borderRadius: 10, background: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.25)' : '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <ArrowUpRight size={16} />

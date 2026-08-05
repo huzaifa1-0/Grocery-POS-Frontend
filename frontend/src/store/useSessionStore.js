@@ -1,58 +1,115 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import { BRANCHES } from '../data/branches';
 import { EMPLOYEES } from '../data/employees';
 import { logAudit } from '../utils/auditLogger';
+import { apiGetBranches, apiGetEmployees, apiLogin, setAuthToken } from '../services/api';
 
-export const useSessionStore = create((set, get) => ({
-  branch: null,
-  register: 1,
-  employee: null,
-  loginStep: 'branch', // 'branch' | 'employee' | 'pin' | 'loggedIn'
-  pendingEmployee: null,
-  pinEntry: '',
+export const useSessionStore = create(
+  persist(
+    (set, get) => ({
+      branches: BRANCHES,
+      employees: EMPLOYEES,
+      branch: null,
+      register: 1,
+      employee: null,
+      loginStep: 'branch', // 'branch' | 'employee' | 'pin' | 'loggedIn'
+      pendingEmployee: null,
+      pinEntry: '',
+      loading: false,
 
-  selectBranch: (branchId) => {
-    const b = BRANCHES.find((item) => item.id === branchId);
-    if (!b) return;
-    set({ branch: b, loginStep: 'employee', pendingEmployee: null, pinEntry: '' });
-  },
+      fetchSessionData: async () => {
+        try {
+          const [apiBranches, apiEmployees] = await Promise.all([
+            apiGetBranches().catch(() => null),
+            apiGetEmployees().catch(() => null),
+          ]);
+          if (apiBranches && Array.isArray(apiBranches) && apiBranches.length > 0) {
+            set({ branches: apiBranches });
+          }
+          if (apiEmployees && Array.isArray(apiEmployees) && apiEmployees.length > 0) {
+            set({ employees: apiEmployees });
+          }
+        } catch (err) {
+          console.warn('Using offline static branches and employees fallback:', err.message);
+        }
+      },
 
-  selectEmployee: (empId) => {
-    const emp = EMPLOYEES.find((item) => item.id === empId);
-    if (!emp) return;
-    set({ pendingEmployee: emp, loginStep: 'pin', pinEntry: '' });
-  },
+      selectBranch: (branchId) => {
+        const b = get().branches.find((item) => item.id === branchId);
+        if (!b) return;
+        set({ branch: b, loginStep: 'employee', pendingEmployee: null, pinEntry: '' });
+      },
 
-  appendPin: (digit, onSuccess, onError) => {
-    const current = get().pinEntry;
-    if (current.length >= 4) return;
-    const nextPin = current + digit;
-    set({ pinEntry: nextPin });
-    if (nextPin.length === 4) {
-      const emp = get().pendingEmployee;
-      if (emp && nextPin === emp.pin) {
-        logAudit('LOGIN_SUCCESS', `Cashier ${emp.name} logged into ${get().branch.name}`, emp.name);
-        set({ employee: emp, loginStep: 'loggedIn', pinEntry: '', pendingEmployee: null });
-        if (onSuccess) onSuccess();
-      } else {
-        logAudit('LOGIN_FAIL', `Invalid PIN entry for ${emp ? emp.name : 'unknown'}`, 'Security');
-        set({ pinEntry: '' });
-        if (onError) onError('Invalid PIN code. Please try again.');
-      }
+      selectEmployee: (empId) => {
+        const emp = get().employees.find((item) => item.id === empId);
+        if (!emp) return;
+        set({ pendingEmployee: emp, loginStep: 'pin', pinEntry: '' });
+      },
+
+      appendPin: async (digit, onSuccess, onError) => {
+        const current = get().pinEntry;
+        if (current.length >= 4 || get().loading) return;
+        const nextPin = current + digit;
+        set({ pinEntry: nextPin });
+
+        if (nextPin.length === 4) {
+          const emp = get().pendingEmployee;
+          const branch = get().branch;
+          if (!emp || !branch) return;
+
+          set({ loading: true });
+
+          try {
+            // Try live online authentication against backend SQLite database & JWT creation
+            const data = await apiLogin(branch.id, emp.id, nextPin);
+            setAuthToken(data.token);
+            logAudit('LOGIN_SUCCESS', `Cashier ${data.employee?.name || emp.name} logged into ${branch.name}`, data.employee?.name || emp.name);
+            set({ employee: data.employee || emp, loginStep: 'loggedIn', pinEntry: '', pendingEmployee: null, loading: false });
+            if (onSuccess) onSuccess();
+            return;
+          } catch (err) {
+            console.warn('API Login unsuccessful or offline, checking local credentials fallback:', err.message);
+            // Offline resilience or localized verification fallback
+            if (nextPin === emp.pin) {
+              logAudit('LOGIN_SUCCESS', `Offline Cashier ${emp.name} logged into ${branch.name}`, emp.name);
+              set({ employee: emp, loginStep: 'loggedIn', pinEntry: '', pendingEmployee: null, loading: false });
+              if (onSuccess) onSuccess();
+              return;
+            } else {
+              logAudit('LOGIN_FAIL', `Invalid PIN entry for ${emp.name}`, 'Security');
+              set({ pinEntry: '', loading: false });
+              if (onError) onError('Invalid PIN code. Please try again.');
+            }
+          }
+        }
+      },
+
+      clearPin: () => set({ pinEntry: '' }),
+
+      backStep: () => {
+        const step = get().loginStep;
+        if (step === 'pin') set({ loginStep: 'employee', pendingEmployee: null, pinEntry: '' });
+        else if (step === 'employee') set({ loginStep: 'branch', branch: null });
+      },
+
+      logout: () => {
+        const emp = get().employee;
+        logAudit('LOGOUT', `User ${emp ? emp.name : ''} signed out`, emp ? emp.name : 'System');
+        setAuthToken(null);
+        set({ employee: null, loginStep: 'branch', branch: null, pinEntry: '', pendingEmployee: null });
+      },
+    }),
+    {
+      name: 'af-pos-session-storage',
+      partialize: (state) => ({
+        branch: state.branch,
+        register: state.register,
+        employee: state.employee,
+        loginStep: state.loginStep,
+      }),
     }
-  },
+  )
+);
 
-  clearPin: () => set({ pinEntry: '' }),
 
-  backStep: () => {
-    const step = get().loginStep;
-    if (step === 'pin') set({ loginStep: 'employee', pendingEmployee: null, pinEntry: '' });
-    else if (step === 'employee') set({ loginStep: 'branch', branch: null });
-  },
-
-  logout: () => {
-    const emp = get().employee;
-    logAudit('LOGOUT', `User ${emp ? emp.name : ''} signed out`, emp ? emp.name : 'System');
-    set({ employee: null, loginStep: 'branch', branch: null, pinEntry: '', pendingEmployee: null });
-  },
-}));

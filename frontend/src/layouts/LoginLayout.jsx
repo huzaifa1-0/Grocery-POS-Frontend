@@ -1,7 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useSessionStore } from '../store/useSessionStore';
-import { BRANCHES } from '../data/branches';
-import { EMPLOYEES } from '../data/employees';
 import { useToast } from '../hooks/useToast';
 import { MapPin, User, Mail, Lock, ArrowLeft, ShieldCheck } from 'lucide-react';
 
@@ -12,6 +10,9 @@ const LOGO_URL = "https://alfatah.pk/cdn/shop/files/logo_white_1.png";
 
 export function LoginLayout() {
   const {
+    branches,
+    employees,
+    fetchSessionData,
     loginStep,
     branch,
     pendingEmployee,
@@ -23,6 +24,10 @@ export function LoginLayout() {
     backStep,
   } = useSessionStore();
   const { error } = useToast();
+
+  useEffect(() => {
+    fetchSessionData();
+  }, [fetchSessionData]);
 
   const handleDigitClick = (digit) => {
     appendPin(
@@ -102,7 +107,7 @@ export function LoginLayout() {
                   Select Store Branch Location:
                 </div>
                 <div className="branch-list-clean">
-                  {BRANCHES.map((b) => (
+                  {branches.map((b) => (
                     <div
                       key={b.id}
                       className="login-input-row"
@@ -135,7 +140,7 @@ export function LoginLayout() {
                 </div>
 
                 <div className="login-employees-clean">
-                  {EMPLOYEES.map((emp) => (
+                  {employees.map((emp) => (
                     <div
                       key={emp.id}
                       className="login-input-row"

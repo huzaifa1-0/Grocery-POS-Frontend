@@ -4,6 +4,7 @@ import { INITIAL_CUSTOMERS } from '../data/customers';
 import { INITIAL_ORDERS } from '../data/orders';
 import { INITIAL_SUPPLIERS, INITIAL_PURCHASE_ORDERS } from '../data/suppliers';
 import { logAudit } from '../utils/auditLogger';
+import { apiGetDepartments, apiGetProducts, apiGetCustomers, apiCreateCustomer } from '../services/api';
 
 export const useCatalogStore = create((set, get) => ({
   departments: DEPARTMENTS,
@@ -12,6 +13,27 @@ export const useCatalogStore = create((set, get) => ({
   orders: INITIAL_ORDERS,
   suppliers: INITIAL_SUPPLIERS,
   purchaseOrders: INITIAL_PURCHASE_ORDERS,
+  isSynced: false,
+
+  fetchCatalog: async () => {
+    try {
+      const [apiDepts, apiProds, apiCusts] = await Promise.all([
+        apiGetDepartments().catch(() => null),
+        apiGetProducts().catch(() => null),
+        apiGetCustomers().catch(() => null),
+      ]);
+      const updates = {};
+      if (apiDepts && Array.isArray(apiDepts) && apiDepts.length > 0) updates.departments = apiDepts;
+      if (apiProds && Array.isArray(apiProds) && apiProds.length > 0) updates.products = apiProds;
+      if (apiCusts && Array.isArray(apiCusts)) updates.customers = apiCusts;
+      
+      updates.isSynced = true;
+      set(updates);
+      console.log('Successfully synced catalog from backend database.');
+    } catch (err) {
+      console.warn('Backend offline or unreachable, utilizing cached static catalog:', err.message);
+    }
+  },
 
   adjustStock: (sku, delta, reason = 'Sale') => {
     const next = get().products.map((p) => {
@@ -25,16 +47,35 @@ export const useCatalogStore = create((set, get) => ({
   },
 
   addCustomer: (customerData) => {
+    const tempId = 'C-' + Math.floor(1000 + Math.random() * 9000);
     const newCust = {
-      id: 'C-' + Math.floor(1000 + Math.random() * 9000),
+      id: tempId,
       loyalty: 100, // Welcome bonus
       giftCards: [],
       tier: 'Silver',
       history: [],
       ...customerData,
     };
+    // Optimistically add to state for instant cashier UX
     set({ customers: [newCust, ...get().customers] });
     logAudit('NEW_CUSTOMER', `Created CRM record for ${newCust.name} (${newCust.phone})`);
+
+    // Asynchronously persist to backend SQLite database
+    apiCreateCustomer({
+      name: customerData.name,
+      phone: customerData.phone,
+      email: customerData.email,
+      tier: 'Silver'
+    })
+      .then((saved) => {
+        if (saved && saved.id) {
+          set({
+            customers: get().customers.map((c) => (c.id === tempId ? { ...c, ...saved, id: saved.id } : c)),
+          });
+        }
+      })
+      .catch((err) => console.warn('Could not sync customer to backend immediately:', err.message));
+
     return newCust;
   },
 
