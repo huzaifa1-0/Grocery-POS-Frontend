@@ -4107,40 +4107,57 @@ label.field-label {
     padding: 0 4px !important;
   }
 
-  /* ScanBar Mobile Adjustments (Keep on Single Line) */
+  /* ScanBar Mobile Adjustments (Two Rows: Search Bar on Row 1, Buttons on Row 2) */
   .scanbar-container {
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: 100% !important;
+    margin: 8px 0 !important;
   }
 
   .header-search-box {
-    width: auto !important;
-    flex: 1 !important;
-    height: 42px !important;
-    padding: 0 10px !important;
-    gap: 8px !important;
-    border-radius: 12px !important;
+    width: 100% !important;
+    flex: none !important;
+    height: 48px !important;
+    padding: 0 16px !important;
+    gap: 10px !important;
+    border-radius: 14px !important;
+    box-sizing: border-box !important;
   }
 
   .header-search-box input {
-    font-size: 13.5px !important;
+    font-size: 14px !important;
   }
 
   .scanbar-buttons {
     display: flex !important;
     flex-direction: row !important;
-    gap: 6px !important;
+    gap: 12px !important;
     align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
     flex-shrink: 0 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
   }
 
   .scanbar-buttons button {
-    height: 42px !important;
-    padding: 0 10px !important;
-    font-size: 12.5px !important;
-    border-radius: 12px !important;
-    gap: 6px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 1 1 auto !important;
+    min-width: 120px !important;
+    height: 48px !important;
+    padding: 0 14px !important;
+    font-size: 14px !important;
+    border-radius: 14px !important;
+    gap: 8px !important;
+    box-sizing: border-box !important;
+    visibility: visible !important;
+    opacity: 1 !important;
   }
 
   .btn-label-desktop {
@@ -4441,49 +4458,48 @@ label.field-label {
   display: none;
 }
 
-/* Comprehensive Mobile & Tablet Responsive POS Layout */
+/* Comprehensive Tablet & Narrow Mobile Responsive POS Layout */
 @media (max-width: 960px) {
   .scanbar-container {
-    width: 100% !important;
-  }
-
-  .scanbar-container > div {
+    display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 12px !important;
     width: 100% !important;
+    margin: 8px 0 !important;
   }
 
   .header-search-box {
     width: 100% !important;
-    height: 46px !important;
-    padding: 0 16px !important;
-    border-radius: 14px !important;
+    flex: none !important;
+    height: 50px !important;
+    border-radius: 15px !important;
+    box-sizing: border-box !important;
   }
 
   .scanbar-buttons {
-    width: 100% !important;
-    justify-content: space-between !important;
-    overflow: visible !important;
-    padding-bottom: 2px !important;
-  }
-
-  .scanbar-buttons > div {
-    width: 100% !important;
     display: flex !important;
     flex-direction: row !important;
+    width: 100% !important;
     gap: 12px !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-shrink: 0 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
   }
 
   .scanbar-buttons button {
-    flex: 1 1 0% !important;
-    width: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
     justify-content: center !important;
-    height: 46px !important;
-    padding: 0 12px !important;
-    font-size: 14px !important;
-    border-radius: 14px !important;
+    flex: 1 1 auto !important;
+    min-width: 120px !important;
+    height: 50px !important;
+    border-radius: 15px !important;
     white-space: nowrap !important;
+    visibility: visible !important;
+    opacity: 1 !important;
   }
 
   .btn-label-desktop {
@@ -4496,9 +4512,29 @@ label.field-label {
 }
 
 @media (max-width: 480px) {
-  .scanbar-buttons button {
+  .scanbar-container {
+    gap: 10px !important;
+    margin: 6px 0 !important;
+  }
+  .header-search-box {
+    height: 46px !important;
+    padding: 0 14px !important;
+    border-radius: 14px !important;
+    gap: 8px !important;
+  }
+  .header-search-box input {
     font-size: 13.5px !important;
-    padding: 0 8px !important;
+  }
+  .scanbar-buttons {
+    gap: 10px !important;
+  }
+  .scanbar-buttons button {
+    height: 46px !important;
+    padding: 0 12px !important;
+    font-size: 13.5px !important;
+    border-radius: 14px !important;
+    gap: 6px !important;
+    min-width: 100px !important;
   }
 }
 

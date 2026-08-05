@@ -95,11 +95,7 @@ export const apiGetProducts = (dept = 'all', search = '') => {
 
 export const apiGetProductByBarcode = (barcode) => request(`/catalog/products/barcode/${encodeURIComponent(barcode)}`);
 export const apiGetProductByPlu = (plu) => request(`/catalog/products/plu/${encodeURIComponent(plu)}`);
-export const apiGetProductVariants = (sku) => request(`/catalog/products/${encodeURIComponent(sku)}/variants`);
-export const apiGetProductSerials = (sku, status = '') => {
-  const query = status ? `?status=${encodeURIComponent(status)}` : '';
-  return request(`/catalog/products/${encodeURIComponent(sku)}/serials${query}`);
-};
+
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 // 3. CUSTOMER CRM, LOYALTY & GIFT CARDS
@@ -109,6 +105,9 @@ export const apiGetCustomers = (search = '') => {
   const queryString = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
   return request(`/customers${queryString}`);
 };
+
+export const apiGetCustomerAnalytics = (timeframe = 'This Month') =>
+  request(`/customers/analytics?timeframe=${encodeURIComponent(timeframe)}`);
 
 export const apiCreateCustomer = (customerData) =>
   request('/customers', {
@@ -131,11 +130,6 @@ export const apiUpdateCustomerLoyalty = (id, deltaPoints) =>
     method: 'PATCH',
     body: JSON.stringify({ deltaPoints }),
   });
-
-export const apiGetCustomerAnalytics = (timeframe = '') => {
-  const query = timeframe ? `?timeframe=${encodeURIComponent(timeframe)}` : '';
-  return request(`/customers/analytics${query}`);
-};
 
 export const apiGetGiftCard = (code) => request(`/gift-cards/${encodeURIComponent(code)}`);
 

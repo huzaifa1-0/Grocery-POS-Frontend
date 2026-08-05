@@ -51,9 +51,10 @@ export function ScanBar({ onSelectProduct }) {
     if (match) {
       onSelectProduct(match);
       success(`⚡ Scanned & Added: ${match.name} (Rs. ${match.price})`);
-      setLastScannedCode({ name: match.name, code: rawCode, time: new Date().toLocaleTimeString() });
+      setLastScannedCode({ match: true, name: match.name, code: rawCode, time: new Date().toLocaleTimeString() });
     } else {
       error(`❌ No catalog item matched barcode or SKU: "${rawCode}"`);
+      setLastScannedCode({ match: false, name: `Unregistered Product (Code: ${rawCode})`, code: rawCode, time: new Date().toLocaleTimeString() });
     }
   };
 
@@ -152,79 +153,58 @@ export function ScanBar({ onSelectProduct }) {
   const mobileCompanionUrl = `${window.location.protocol}//${window.location.host}/mobile-scanner/${pairingRoomId}`;
 
   return (
-    <div className="scanbar-container" style={{ width: '100%' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexShrink: 0, width: '100%' }}>
-
-        {/* WIDE ROUNDED SEARCH BAR */}
-        <div className="header-search-box" style={{ flex: 1, height: 52, background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderRadius: 18, padding: '0 20px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: '0 4px 18px rgba(15,23,42,0.02)', boxSizing: 'border-box' }}>
-          <Search size={20} style={{ color: '#94A3B8', flexShrink: 0 }} />
-          <input
-            type="text"
-            style={{ border: 'none', background: 'transparent', width: '100%', fontSize: 15, fontWeight: 600, color: '#0F172A', outline: 'none' }}
-            placeholder="Search products..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={handleKeyDown}
-          />
-        </div>
-
-        {/* QUICK SIMULATED SCAN / WEIGH PILLES IN RED & GOLD */}
-        <div className="scanbar-buttons">
-          {/* ENTERPRISE OPTICAL SCANNER DECK */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-
-            {/* PRIMARY SCAN BARCODE BUTTON (OPENS CAMERA SCANNER MODAL) */}
-            <button
-              type="button"
-              onClick={() => setShowCameraModal(true)}
-              style={{
-                height: 52, padding: '0 20px', borderRadius: 18, background: 'var(--af-red)', color: '#FFFFFF', border: 'none',
-                fontSize: 14, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 9, cursor: 'pointer',
-                boxShadow: '0 6px 20px rgba(200, 16, 46, 0.28)', transition: '0.15s'
-              }}
-              title="Open laptop/tablet device camera to scan physical packaging barcodes (Option 2)"
-              onMouseOver={(e) => e.currentTarget.style.background = 'var(--af-red-dark)'}
-              onMouseOut={(e) => e.currentTarget.style.background = 'var(--af-red)'}
-            >
-              <Barcode size={20} />
-              <span className="btn-label-desktop">Scan Barcode</span>
-              <span className="btn-label-mobile">Scan</span>
-            </button>
-
-            {/* OPTION 3 BUTTON: MOBILE COMPANION PAIRING (COMMENTED OUT AS REQUESTED)
-            <button
-              type="button"
-              onClick={() => setShowPairingModal(true)}
-              style={{
-                height: 52, padding: '0 18px', borderRadius: 18, background: companionStatus === 'online' ? '#059669' : '#2563EB', color: '#FFFFFF', border: 'none',
-                fontSize: 13.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer',
-                boxShadow: `0 4px 16px ${companionStatus === 'online' ? 'rgba(5, 150, 105, 0.3)' : 'rgba(37, 99, 235, 0.3)'}`, transition: '0.15s'
-              }}
-              title="Pair smartphone camera scanner via Socket.io QR Code (Option 3)"
-            >
-              <Smartphone size={18} />
-              <span>{companionStatus === 'online' ? '🟢 Mobile Paired' : '📱 Pair Phone Scanner'}</span>
-            </button>
-            */}
-
-            {/* SIMULATED WEIGH PRODUCE BUTTON */}
-            <button
-              type="button"
-              onClick={() => testQuickScan('PLU-4011')}
-              style={{
-                height: 52, padding: '0 16px', borderRadius: 18, background: '#FFFFFF', color: '#0F172A', border: '1.5px solid #E2E8F0',
-                fontSize: 13.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer',
-                boxShadow: '0 4px 18px rgba(15,23,42,0.02)', transition: '0.15s'
-              }}
-              title="Simulate entering weighable produce PLU (Bananas PLU-4011)"
-            >
-              <Scale size={18} style={{ color: 'var(--af-gold)' }} />
-              <span className="btn-label-desktop">Weigh Produce (PLU 4011)</span>
-              <span className="btn-label-mobile">Weigh</span>
-            </button>
-          </div>
-        </div>
+    <>
+    <div className="scanbar-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, width: '100%', flexShrink: 0 }}>
+      {/* WIDE ROUNDED SEARCH BAR */}
+      <div className="header-search-box" style={{ flex: 1, height: 52, background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderRadius: 18, padding: '0 20px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: '0 4px 18px rgba(15,23,42,0.02)', boxSizing: 'border-box' }}>
+        <Search size={20} style={{ color: '#94A3B8', flexShrink: 0 }} />
+        <input
+          type="text"
+          style={{ border: 'none', background: 'transparent', width: '100%', fontSize: 15, fontWeight: 600, color: '#0F172A', outline: 'none' }}
+          placeholder="Search products..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={handleKeyDown}
+        />
       </div>
+
+      {/* QUICK SIMULATED SCAN / WEIGH PILLES IN RED & GOLD */}
+      <div className="scanbar-buttons" style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+        {/* PRIMARY SCAN BARCODE BUTTON (OPENS CAMERA SCANNER MODAL) */}
+        <button
+          type="button"
+          onClick={() => setShowCameraModal(true)}
+          style={{
+            height: 52, padding: '0 20px', borderRadius: 18, background: 'var(--af-red)', color: '#FFFFFF', border: 'none',
+            fontSize: 14, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 9, cursor: 'pointer',
+            boxShadow: '0 6px 20px rgba(200, 16, 46, 0.28)', transition: '0.15s', boxSizing: 'border-box'
+          }}
+          title="Open laptop/tablet device camera to scan physical packaging barcodes (Option 2)"
+          onMouseOver={(e) => e.currentTarget.style.background = 'var(--af-red-dark)'}
+          onMouseOut={(e) => e.currentTarget.style.background = 'var(--af-red)'}
+        >
+          <Barcode size={20} />
+          <span className="btn-label-desktop">Scan Barcode</span>
+          <span className="btn-label-mobile">Scan</span>
+        </button>
+
+        {/* SIMULATED WEIGH PRODUCE BUTTON */}
+        <button
+          type="button"
+          onClick={() => testQuickScan('PLU-4011')}
+          style={{
+            height: 52, padding: '0 16px', borderRadius: 18, background: '#FFFFFF', color: '#0F172A', border: '1.5px solid #E2E8F0',
+            fontSize: 13.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer',
+            boxShadow: '0 4px 18px rgba(15,23,42,0.02)', transition: '0.15s', boxSizing: 'border-box'
+          }}
+          title="Simulate entering weighable produce PLU (Bananas PLU-4011)"
+        >
+          <Scale size={18} style={{ color: 'var(--af-gold)' }} />
+          <span className="btn-label-desktop">Weigh Produce (PLU 4011)</span>
+          <span className="btn-label-mobile">Weigh</span>
+        </button>
+      </div>
+    </div>
 
 
       {/* --- MODAL 1: OPTION 2 NATIVE CAMERA SCANNER --- */}
@@ -245,7 +225,7 @@ export function ScanBar({ onSelectProduct }) {
               <X size={20} />
             </button>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, paddingRight: 44 }}>
               <div style={{ padding: 10, borderRadius: 14, background: '#2563EB', color: '#FFF' }}>
                 <Camera size={26} />
               </div>
@@ -270,6 +250,45 @@ export function ScanBar({ onSelectProduct }) {
               )}
             </div>
 
+            {/* REAL-TIME SCAN DIAGNOSTICS & RESULT BANNER */}
+            {lastScannedCode && (
+              <div style={{
+                marginTop: 14, padding: '12px 14px',
+                background: lastScannedCode.match ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                border: `1.5px solid ${lastScannedCode.match ? '#10B981' : '#F59E0B'}`,
+                borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10
+              }}>
+                <div>
+                  <div style={{ fontSize: 13.5, fontWeight: 900, color: lastScannedCode.match ? '#34D399' : '#FBBF24' }}>
+                    {lastScannedCode.match ? '✅ Barcode Recognized & Added to Cart!' : '⚠️ Barcode Read! (Not in Database)'}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#F8FAFC', fontWeight: 700, marginTop: 2 }}>
+                    {lastScannedCode.name}
+                  </div>
+                </div>
+                {!lastScannedCode.match && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const customItem = {
+                        sku: `SCAN-${lastScannedCode.code.slice(-6)}`,
+                        barcode: lastScannedCode.code,
+                        name: `Scanned Item (${lastScannedCode.code})`,
+                        price: 250,
+                        dept: 'general',
+                        tax: 'standard',
+                      };
+                      onSelectProduct(customItem);
+                      success(`Added Unregistered Scanned Item to Cart!`);
+                    }}
+                    style={{ padding: '8px 12px', background: '#F59E0B', color: '#0F172A', border: 'none', borderRadius: 10, fontSize: 11.5, fontWeight: 900, cursor: 'pointer', flexShrink: 0 }}
+                  >
+                    ➕ Quick Add (Rs. 250)
+                  </button>
+                )}
+              </div>
+            )}
+
             <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <div style={{ flex: 1, padding: '12px 14px', background: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.3)', borderRadius: 14, fontSize: 12.5, color: '#38BDF8', display: 'flex', alignItems: 'center', gap: 10 }}>
                 <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
@@ -279,16 +298,16 @@ export function ScanBar({ onSelectProduct }) {
               {/* QUICK SIMULATOR BUTTON INSIDE MODAL */}
               <button
                 type="button"
-                onClick={() => { testQuickScan('8964000101234'); }}
+                onClick={() => { testQuickScan('PHARM-PAN-500'); }}
                 style={{
                   padding: '12px 16px', background: '#1E293B', color: '#FBBF24', border: '1px solid #334155',
                   borderRadius: 14, fontWeight: 800, fontSize: 12.5, cursor: 'pointer', whiteSpace: 'nowrap',
                   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.3)'
                 }}
-                title="Simulate optical recognition of Olpers Milk barcode if camera is unavailable"
+                title="Simulate optical recognition of Panadol Advance barcode if camera is unavailable"
               >
                 <span>⚡ Simulate Scan</span>
-                <span style={{ fontSize: 10, color: '#94A3B8', fontWeight: 600 }}>Olpers Milk (8964...)</span>
+                <span style={{ fontSize: 10, color: '#94A3B8', fontWeight: 600 }}>Panadol Advance (500mg)</span>
               </button>
             </div>
           </div>
@@ -313,7 +332,7 @@ export function ScanBar({ onSelectProduct }) {
               <X size={20} />
             </button>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22, paddingRight: 44 }}>
               <div style={{ padding: 12, borderRadius: 16, background: '#2563EB', color: '#FFF', boxShadow: '0 4px 14px rgba(37,99,235,0.4)' }}>
                 <Smartphone size={30} />
               </div>
@@ -377,7 +396,6 @@ export function ScanBar({ onSelectProduct }) {
           </div>
         </div>
       )}
-
-    </div>
+    </>
   );
 }

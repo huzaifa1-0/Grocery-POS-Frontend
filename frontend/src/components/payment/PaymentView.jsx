@@ -13,8 +13,8 @@ import { CashInput } from './CashInput';
 import { SplitPaymentModal } from './SplitPaymentModal';
 import { ReceiptModal } from './ReceiptModal';
 import { Button } from '../common/Button';
-import { 
-  ArrowLeft, Check, ShieldCheck, AlertCircle, CreditCard, User, 
+import {
+  ArrowLeft, Check, ShieldCheck, AlertCircle, CreditCard, User,
   Star, Receipt, QrCode, Split, Lock, Sparkles, Banknote
 } from 'lucide-react';
 
@@ -143,7 +143,7 @@ export function PaymentView() {
 
   return (
     <div className="payment-dashboard-layout">
-      
+
       {/* TOP HERO HEADER BAR */}
       <div className="inventory-header-bar" style={{ borderRadius: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -161,16 +161,16 @@ export function PaymentView() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             icon={Split}
             style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155' }}
             onClick={() => setShowSplit(true)}
           >
             Split Payment
           </Button>
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             icon={ArrowLeft}
             style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#FFFFFF', border: '1.5px solid #CBD5E1', color: '#0F172A' }}
             onClick={() => navigate('/checkout')}
@@ -182,7 +182,7 @@ export function PaymentView() {
 
       {/* TWIN KPI OPERATIONAL SNAPSHOT CARDS (NO CHARTS) */}
       <div className="orders-analytics-grid">
-        
+
         {/* CARD 1: CUSTOMER CRM & LOYALTY VALUE TELEMETRY */}
         <div className="analytics-card" style={{ background: '#FFFFFF', borderRadius: 20, padding: 16, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
@@ -299,7 +299,7 @@ export function PaymentView() {
 
       {/* DUAL-COLUMN MASTER SETTLEMENT WORKSPACE */}
       <div className="payment-main-grid">
-        
+
         {/* LEFT COLUMN: ITEMIZED INVOICE LEDGER */}
         <div style={{ background: '#FFFFFF', borderRadius: 24, padding: 26, border: '1px solid #E2E8F0', boxShadow: '0 4px 24px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1.5px dashed #CBD5E1', paddingBottom: 16 }}>
@@ -505,13 +505,13 @@ export function PaymentView() {
               icon={Check}
               onClick={() => processSale()}
               disabled={processing || (!paymentOnDelivery && mode === 'cash' && Number(tendered) < grandTotal)}
-              style={{ 
-                height: 62, 
-                fontSize: 18.5, 
-                fontWeight: 900, 
-                borderRadius: 99, 
-                background: (processing || (!paymentOnDelivery && mode === 'cash' && Number(tendered) < grandTotal)) ? '#94A3B8' : 'var(--af-red)', 
-                boxShadow: (processing || (!paymentOnDelivery && mode === 'cash' && Number(tendered) < grandTotal)) ? 'none' : '0 10px 28px -4px rgba(200, 16, 46, 0.4)' 
+              style={{
+                height: 62,
+                fontSize: 18.5,
+                fontWeight: 900,
+                borderRadius: 99,
+                background: (processing || (!paymentOnDelivery && mode === 'cash' && Number(tendered) < grandTotal)) ? '#94A3B8' : 'var(--af-red)',
+                boxShadow: (processing || (!paymentOnDelivery && mode === 'cash' && Number(tendered) < grandTotal)) ? 'none' : '0 10px 28px -4px rgba(200, 16, 46, 0.4)'
               }}
             >
               {processing ? 'Communicating with FBR IRIS...' : `Complete Sale & Print Receipt · ${fmt(grandTotal)}`}
@@ -536,7 +536,7 @@ export function PaymentView() {
       <ReceiptModal
         isOpen={Boolean(completedTx)}
         transaction={completedTx}
-        onClose={() => {}}
+        onClose={() => { }}
         onNewSale={handleNewSale}
       />
     </div>
