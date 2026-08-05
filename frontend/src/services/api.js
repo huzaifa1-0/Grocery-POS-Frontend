@@ -82,7 +82,8 @@ export const apiGetProducts = (dept = 'all', search = '') => {
 };
 
 // ---------------------------------------------------------------------------
-// 3. CUSTOMER CRM & LOYALTY
+// ---------------------------------------------------------------------------
+// 3. CUSTOMER CRM, LOYALTY & GIFT CARDS
 // ---------------------------------------------------------------------------
 
 export const apiGetCustomers = (search = '') => {
@@ -96,11 +97,37 @@ export const apiCreateCustomer = (customerData) =>
     body: JSON.stringify(customerData),
   });
 
+export const apiUpdateCustomerLoyalty = (id, deltaPoints) =>
+  request(`/customers/${encodeURIComponent(id)}/loyalty`, {
+    method: 'PATCH',
+    body: JSON.stringify({ deltaPoints }),
+  });
+
+export const apiGetGiftCard = (code) => request(`/gift-cards/${encodeURIComponent(code)}`);
+
+export const apiRedeemGiftCard = (code, amount) =>
+  request(`/gift-cards/${encodeURIComponent(code)}/redeem`, {
+    method: 'POST',
+    body: JSON.stringify({ amount }),
+  });
+
 // ---------------------------------------------------------------------------
 // 4. PROMOTIONS & VOUCHERS
 // ---------------------------------------------------------------------------
 
 export const apiGetPromotions = () => request('/promotions/active');
+export const apiGetAllPromotions = () => request('/promotions');
+
+export const apiCreatePromotion = (promoData) =>
+  request('/promotions', {
+    method: 'POST',
+    body: JSON.stringify(promoData),
+  });
+
+export const apiTogglePromotion = (id) =>
+  request(`/promotions/${encodeURIComponent(id)}/toggle`, {
+    method: 'PATCH',
+  });
 
 // ---------------------------------------------------------------------------
 // 5. PARKED CARTS (HOLD & RECALL QUEUE)
@@ -141,3 +168,117 @@ export const apiGetInvoices = (branchId = '') => {
   const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : '';
   return request(`/checkout/invoices${query}`);
 };
+
+export const apiGetFbrStatus = () => request('/fbr/status');
+
+export const apiFlushFbrQueue = () =>
+  request('/fbr/flush', {
+    method: 'POST',
+  });
+
+// ---------------------------------------------------------------------------
+// 7. OMNICHANNEL ORDERS & FULFILLMENT TOWER
+// ---------------------------------------------------------------------------
+
+export const apiGetOrders = (branchId = '', status = '', channel = '') => {
+  const params = new URLSearchParams();
+  if (branchId) params.append('branchId', branchId);
+  if (status) params.append('status', status);
+  if (channel) params.append('channel', channel);
+  const query = params.toString() ? `?${params.toString()}` : '';
+  return request(`/orders${query}`);
+};
+
+export const apiUpdateOrderStatus = (id, status, employeeName = 'Fulfillment Staff') =>
+  request(`/orders/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, employeeName }),
+  });
+
+export const apiCreateOrder = (orderData) =>
+  request('/orders', {
+    method: 'POST',
+    body: JSON.stringify(orderData),
+  });
+
+// ---------------------------------------------------------------------------
+// 8. SUPPLIERS, WHOLESALE PURCHASE ORDERS & INVENTORY VARIANCES
+// ---------------------------------------------------------------------------
+
+export const apiGetSuppliers = () => request('/suppliers');
+
+export const apiCreateSupplier = (supplierData) =>
+  request('/suppliers', {
+    method: 'POST',
+    body: JSON.stringify(supplierData),
+  });
+
+export const apiUpdateSupplier = (id, supplierData) =>
+  request(`/suppliers/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(supplierData),
+  });
+
+export const apiGetPurchaseOrders = () => request('/purchase-orders');
+
+export const apiCreatePurchaseOrder = (poData) =>
+  request('/purchase-orders', {
+    method: 'POST',
+    body: JSON.stringify(poData),
+  });
+
+export const apiUpdatePOStatus = (id, status) =>
+  request(`/purchase-orders/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+
+export const apiAdjustStock = (sku, delta, reason = 'POS Adjustment') =>
+  request(`/inventory/${encodeURIComponent(sku)}/adjust`, {
+    method: 'PATCH',
+    body: JSON.stringify({ delta: Number(delta), reason }),
+  });
+
+// ---------------------------------------------------------------------------
+// 9. REGISTER CASH DRAWER & Z-REPORTS
+// ---------------------------------------------------------------------------
+
+export const apiGetDrawerSession = (branchId = 'BR-VAL', register = 1) =>
+  request(`/drawer/session?branchId=${encodeURIComponent(branchId)}&register=${Number(register)}`);
+
+export const apiRecordPayout = (sessionId, reason, amount, authorizedBy) =>
+  request('/drawer/payout', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId, reason, amount, authorizedBy }),
+  });
+
+export const apiRecordDrop = (sessionId, amount, authorizedBy) =>
+  request('/drawer/drop', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId, amount, authorizedBy }),
+  });
+
+export const apiCloseDrawer = (sessionId, declaredCash) =>
+  request('/drawer/close', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId, declaredCash }),
+  });
+
+// ---------------------------------------------------------------------------
+// 10. ADMIN STAFF MANAGEMENT & SECURITY AUDIT LOGS
+// ---------------------------------------------------------------------------
+
+export const apiUpdateEmployeeStatus = (id, active, adminName = 'Administrator') =>
+  request(`/employees/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ active, adminName }),
+  });
+
+export const apiGetAuditLogs = () => request('/audit-logs');
+
+export const apiCreateAuditLog = (action, message, employee = 'System') =>
+  request('/audit-logs', {
+    method: 'POST',
+    body: JSON.stringify({ action, message, employee }),
+  });
+

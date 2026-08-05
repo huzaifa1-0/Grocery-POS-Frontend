@@ -1,7 +1,14 @@
 import { create } from 'zustand';
 import { logAudit } from '../utils/auditLogger';
+import {
+  apiGetDrawerSession,
+  apiRecordPayout,
+  apiRecordDrop,
+  apiCloseDrawer,
+} from '../services/api';
 
 export const useDrawerStore = create((set, get) => ({
+  sessionId: null,
   opened: true,
   openingFloat: 5000,
   expectedCash: 5000,
@@ -20,6 +27,25 @@ export const useDrawerStore = create((set, get) => ({
     coins: 0,
   },
 
+  fetchDrawerSession: async (branchId = 'BR-VAL', register = 1) => {
+    try {
+      const session = await apiGetDrawerSession(branchId, register);
+      if (session && session.id) {
+        set({
+          sessionId: session.id,
+          opened: session.opened !== undefined ? session.opened : true,
+          openingFloat: Number(session.openingFloat || 5000),
+          expectedCash: Number(session.expectedCash || 5000),
+          declaredCash: Number(session.declaredCash || 0),
+          denominations: session.denominations || get().denominations,
+        });
+        console.log(`Synced live POS register cash drawer session (${session.id}) from SQLite backend.`);
+      }
+    } catch (err) {
+      console.warn('Unable to sync live drawer session from backend:', err.message);
+    }
+  },
+
   addCashSale: (amount) => {
     set({ expectedCash: get().expectedCash + Number(amount) });
   },
@@ -35,6 +61,13 @@ export const useDrawerStore = create((set, get) => ({
       payouts: [entry, ...get().payouts],
     });
     logAudit('PETTY_CASH_PAYOUT', `Payout Rs ${val.toLocaleString()} for ${reason} (Authorized by: ${authorizedBy})`, authorizedBy);
+    
+    // Persist payout transaction to SQLite database
+    const { sessionId } = get();
+    apiRecordPayout(sessionId || 'offline-session', reason, val, authorizedBy).catch((err) =>
+      console.warn('Failed to record payout on server:', err.message)
+    );
+
     return true;
   },
 
@@ -48,6 +81,13 @@ export const useDrawerStore = create((set, get) => ({
       drops: [drop, ...get().drops],
     });
     logAudit('CASH_DROP', `Safe drop Rs ${val.toLocaleString()} transferred to vault`, authorizedBy);
+
+    // Persist safe drop transaction to SQLite database
+    const { sessionId } = get();
+    apiRecordDrop(sessionId || 'offline-session', val, authorizedBy).catch((err) =>
+      console.warn('Failed to record cash drop on server:', err.message)
+    );
+
     return true;
   },
 
@@ -61,9 +101,16 @@ export const useDrawerStore = create((set, get) => ({
   },
 
   closeDrawer: () => {
-    const { expectedCash, declaredCash } = get();
+    const { expectedCash, declaredCash, sessionId } = get();
     const diff = declaredCash - expectedCash;
     logAudit('Z_REPORT_CLOSE', `Closed shift register. Expected: Rs ${expectedCash}, Declared: Rs ${declaredCash} (Diff: Rs ${diff})`);
     set({ opened: false });
+
+    // Persist shift Z-Report closure to SQLite backend
+    if (sessionId) {
+      apiCloseDrawer(sessionId, declaredCash).catch((err) =>
+        console.warn('Failed to persist Z-Report closure on server:', err.message)
+      );
+    }
   },
 }));

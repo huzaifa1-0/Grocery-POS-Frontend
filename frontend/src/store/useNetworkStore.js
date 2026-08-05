@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { logAudit } from '../utils/auditLogger';
-import { apiCreateInvoice, apiGetInvoices } from '../services/api';
+import { apiCreateInvoice, apiGetInvoices, apiFlushFbrQueue } from '../services/api';
 
 export const useNetworkStore = create((set, get) => ({
   online: true,
@@ -121,6 +121,10 @@ export const useNetworkStore = create((set, get) => ({
 
   syncQueue: async () => {
     const { fbrQueue, transactions } = get();
+    
+    // Also trigger backend server-side FBR queue flush
+    apiFlushFbrQueue().catch((err) => console.warn('Could not flush server-side FBR queue:', err.message));
+
     if (fbrQueue.length === 0) return;
 
     logAudit('FBR_BATCH_SYNC', `Synchronizing ${fbrQueue.length} offline invoices with FBR IRIS platform...`);

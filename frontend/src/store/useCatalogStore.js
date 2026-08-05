@@ -4,7 +4,21 @@ import { INITIAL_CUSTOMERS } from '../data/customers';
 import { INITIAL_ORDERS } from '../data/orders';
 import { INITIAL_SUPPLIERS, INITIAL_PURCHASE_ORDERS } from '../data/suppliers';
 import { logAudit } from '../utils/auditLogger';
-import { apiGetDepartments, apiGetProducts, apiGetCustomers, apiCreateCustomer } from '../services/api';
+import {
+  apiGetDepartments,
+  apiGetProducts,
+  apiGetCustomers,
+  apiCreateCustomer,
+  apiGetOrders,
+  apiUpdateOrderStatus,
+  apiGetSuppliers,
+  apiCreateSupplier,
+  apiGetPurchaseOrders,
+  apiCreatePurchaseOrder,
+  apiUpdatePOStatus,
+  apiAdjustStock,
+  apiUpdateCustomerLoyalty
+} from '../services/api';
 
 export const useCatalogStore = create((set, get) => ({
   departments: DEPARTMENTS,
@@ -17,21 +31,48 @@ export const useCatalogStore = create((set, get) => ({
 
   fetchCatalog: async () => {
     try {
-      const [apiDepts, apiProds, apiCusts] = await Promise.all([
+      const [apiDepts, apiProds, apiCusts, apiOrds, apiSupps, apiPOs] = await Promise.all([
         apiGetDepartments().catch(() => null),
         apiGetProducts().catch(() => null),
         apiGetCustomers().catch(() => null),
+        apiGetOrders().catch(() => null),
+        apiGetSuppliers().catch(() => null),
+        apiGetPurchaseOrders().catch(() => null),
       ]);
       const updates = {};
       if (apiDepts && Array.isArray(apiDepts) && apiDepts.length > 0) updates.departments = apiDepts;
       if (apiProds && Array.isArray(apiProds) && apiProds.length > 0) updates.products = apiProds;
       if (apiCusts && Array.isArray(apiCusts)) updates.customers = apiCusts;
-      
+      if (apiOrds && Array.isArray(apiOrds) && apiOrds.length > 0) {
+        updates.orders = apiOrds.map((o) => ({
+          ...o,
+          placedAt: typeof o.placedAt === 'number' ? o.placedAt : new Date(o.placedAt || Date.now()).getTime(),
+        }));
+      }
+      if (apiSupps && Array.isArray(apiSupps) && apiSupps.length > 0) updates.suppliers = apiSupps;
+      if (apiPOs && Array.isArray(apiPOs) && apiPOs.length > 0) updates.purchaseOrders = apiPOs;
+
       updates.isSynced = true;
       set(updates);
-      console.log('Successfully synced catalog from backend database.');
+      console.log('Successfully synced complete catalog, orders, suppliers & CRM from backend database.');
     } catch (err) {
       console.warn('Backend offline or unreachable, utilizing cached static catalog:', err.message);
+    }
+  },
+
+  fetchOrders: async (branchId = '') => {
+    try {
+      const apiOrds = await apiGetOrders(branchId);
+      if (Array.isArray(apiOrds)) {
+        const formatted = apiOrds.map((o) => ({
+          ...o,
+          placedAt: typeof o.placedAt === 'number' ? o.placedAt : new Date(o.placedAt || Date.now()).getTime(),
+        }));
+        set({ orders: formatted });
+        console.log('Synchronized live omnichannel order queue from server database.');
+      }
+    } catch (err) {
+      console.warn('Failed to fetch live orders from API:', err.message);
     }
   },
 
@@ -44,6 +85,13 @@ export const useCatalogStore = create((set, get) => ({
     });
     set({ products: next });
     logAudit('STOCK_ADJUST', `Adjusted stock for SKU ${sku} by ${delta} (${reason})`);
+    
+    // Asynchronously sync manual inventory corrections to SQLite
+    if (reason !== 'POS Retail Sale' && reason !== 'Sale') {
+      apiAdjustStock(sku, delta, reason).catch((err) =>
+        console.warn(`Could not persist stock adjustment for ${sku}:`, err.message)
+      );
+    }
   },
 
   addCustomer: (customerData) => {
@@ -65,7 +113,7 @@ export const useCatalogStore = create((set, get) => ({
       name: customerData.name,
       phone: customerData.phone,
       email: customerData.email,
-      tier: 'Silver'
+      tier: 'Silver',
     })
       .then((saved) => {
         if (saved && saved.id) {
@@ -87,6 +135,11 @@ export const useCatalogStore = create((set, get) => ({
       return c;
     });
     set({ customers: next });
+
+    // Persist loyalty reward changes to backend database
+    apiUpdateCustomerLoyalty(id, deltaPoints).catch((err) =>
+      console.warn(`Failed to update loyalty for customer ${id}:`, err.message)
+    );
   },
 
   updateOrderStatus: (orderId, newStatus) => {
@@ -98,6 +151,11 @@ export const useCatalogStore = create((set, get) => ({
     });
     set({ orders: next });
     logAudit('ORDER_STATUS', `Updated order ${orderId} status to ${newStatus.toUpperCase()}`);
+
+    // Persist omnichannel status progression to SQLite
+    apiUpdateOrderStatus(orderId, newStatus).catch((err) =>
+      console.warn(`Failed to persist status change for order ${orderId}:`, err.message)
+    );
   },
 
   receivePurchaseOrder: (poId) => {
@@ -117,5 +175,63 @@ export const useCatalogStore = create((set, get) => ({
     const nextPos = pos.map((item) => (item.id === poId ? { ...item, status: 'Received' } : item));
     set({ products, purchaseOrders: nextPos });
     logAudit('PO_RECEIVED', `Received stock shipment for PO #${poId}`);
+
+    // Persist received PO shipment status to server
+    apiUpdatePOStatus(poId, 'Received').catch((err) =>
+      console.warn(`Failed to update PO status for #${poId} on server:`, err.message)
+    );
+  },
+
+  addSupplier: async (supplierData) => {
+    const tempId = 'SUP-' + Math.floor(100 + Math.random() * 900);
+    const newSupplier = {
+      id: tempId,
+      name: supplierData.name || 'New Vendor',
+      category: supplierData.category || 'General Grocer',
+      terms: supplierData.terms || 'Net 30',
+      leadDays: Number(supplierData.leadDays) || 7,
+    };
+    set({ suppliers: [...get().suppliers, newSupplier] });
+    logAudit('SUPPLIER_CREATE', `Registered new wholesale vendor: ${newSupplier.name}`);
+
+    try {
+      const res = await apiCreateSupplier(newSupplier);
+      if (res && res.id) {
+        set({
+          suppliers: get().suppliers.map((s) => (s.id === tempId ? { ...s, id: res.id } : s)),
+        });
+        return res;
+      }
+    } catch (err) {
+      console.warn('Could not save new supplier to server database:', err.message);
+    }
+    return newSupplier;
+  },
+
+  createPurchaseOrder: async (poData) => {
+    const tempId = 'PO-' + Math.floor(1000 + Math.random() * 9000);
+    const newPO = {
+      id: tempId,
+      supplier: poData.supplier || 'Primary Wholesale Distributor',
+      items: poData.items || [],
+      status: 'Ordered',
+      eta: poData.eta || '2 Days',
+      branch: poData.branch || 'BR-VAL',
+    };
+    set({ purchaseOrders: [newPO, ...get().purchaseOrders] });
+    logAudit('PO_CREATE', `Generated wholesale stock replenishment requisition #${newPO.id} (${newPO.items.length} SKUs)`);
+
+    try {
+      const res = await apiCreatePurchaseOrder(newPO);
+      if (res && res.id) {
+        set({
+          purchaseOrders: get().purchaseOrders.map((p) => (p.id === tempId ? { ...p, id: res.id } : p)),
+        });
+        return res;
+      }
+    } catch (err) {
+      console.warn('Could not transmit PO requisition to server database:', err.message);
+    }
+    return newPO;
   },
 }));

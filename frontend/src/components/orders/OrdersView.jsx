@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useCatalogStore } from '../../store/useCatalogStore';
+import { useAdminStore } from '../../store/useAdminStore';
 import { useToast } from '../../hooks/useToast';
+import { logAudit } from '../../utils/auditLogger';
 import { Button } from '../common/Button';
 import { Stepper } from '../common/Stepper';
 import { Modal } from '../common/Modal';
@@ -13,7 +15,8 @@ import {
 } from 'lucide-react';
 
 export function OrdersView() {
-  const { orders, updateOrderStatus } = useCatalogStore();
+  const { orders, updateOrderStatus, fetchOrders } = useCatalogStore();
+  const { employees } = useAdminStore();
   const { success, info } = useToast();
 
   const [filter, setFilter] = useState('all');
@@ -79,12 +82,19 @@ export function OrdersView() {
     return { label: 'Cash on Delivery (COD)', bg: '#EFF6FF', color: '#1E40AF', dot: '#3B82F6' };
   };
 
-  // Simulated Rider Roster data
-  const riderRoster = [
+  // Dynamic Rider Roster derived from active store personnel in SQLite DB
+  const filteredRiders = employees.filter(e => e.role === 'Online/Delivery Fulfillment Staff' || e.role === 'Department Supervisor' || e.role === 'Cashier');
+  const riderRoster = filteredRiders.length > 0 ? filteredRiders.map((e, idx) => ({
+    id: e.id,
+    name: e.name,
+    role: e.role === 'Online/Delivery Fulfillment Staff' ? 'Express Fleet Lead' : e.role,
+    status: idx % 2 === 0 ? 'Out on Delivery' : 'Available at Store Hub',
+    eta: idx % 2 === 0 ? `${12 + idx * 4} mins` : 'Standby / On Duty',
+    zone: idx % 2 === 0 ? 'Gulberg & Model Town' : 'Main Aisle Hub',
+    active: idx % 2 === 0
+  })) : [
     { id: 'R-101', name: 'Usman Tariq', role: 'Express Rider #12', status: 'Out on Delivery', eta: '12 mins', zone: 'Gulberg III', active: true },
     { id: 'R-102', name: 'Zeeshan Ali', role: 'Express Rider #08', status: 'Returning to Store', eta: '5 mins', zone: 'Model Town', active: true },
-    { id: 'R-103', name: 'Hamza Mehmood', role: 'Courier Fleet Lead', status: 'Available at Store', eta: 'Standby', zone: 'Store Hub', active: false },
-    { id: 'C-201', name: 'Kashif Counter', role: 'Click & Collect Desk', status: 'Active at Counter', eta: 'On Duty', zone: 'Main Aisle Hub', active: false },
   ];
 
   // Urgent SLA Alert items (uncompleted orders placed > 20 mins ago)
@@ -148,7 +158,10 @@ export function OrdersView() {
             variant="outline" 
             icon={RefreshCw}
             style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155' }}
-            onClick={() => info('Synchronized live eCommerce web catalog queue & WhatsApp ordering engine.')}
+            onClick={() => {
+              fetchOrders();
+              info('Synchronized live eCommerce web catalog queue & WhatsApp ordering engine with SQLite server database.');
+            }}
           >
             Sync Web Orders
           </Button>
@@ -156,7 +169,10 @@ export function OrdersView() {
             variant="primary" 
             icon={Printer}
             style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 22px', borderRadius: 99 }}
-            onClick={() => success('Dispatched automated batch packing tags to warehouse thermal printers!')}
+            onClick={() => {
+              logAudit('ORDER_MANIFEST', 'Dispatched automated daily fulfillment manifest to thermal printers');
+              success('Dispatched automated batch packing tags to warehouse thermal printers!');
+            }}
           >
             Print Daily Manifest
           </Button>
@@ -646,6 +662,7 @@ export function OrdersView() {
                           <button
                             type="button"
                             onClick={() => {
+                              logAudit('ORDER_PACK_TAG', `Generated internal FBR packing slip for Order #${order.id}`);
                               success(`Printed internal warehouse FBR packing slip for Order #${order.id}`);
                             }}
                             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 99, background: '#FEF2F2', border: '1.5px solid #FECACA', color: '#B91C1C', fontSize: 12.5, fontWeight: 800, cursor: 'pointer' }}
@@ -773,6 +790,7 @@ export function OrdersView() {
                       <button
                         type="button"
                         onClick={() => {
+                          logAudit('ORDER_ESCALATION', `Expedite Pack triggered for Order #${o.id} exceeding SLA`);
                           success(`Escalated Order #${o.id} to Senior Warehouse Supervisor & dispatched priority notification!`);
                         }}
                         style={{ padding: '8px 14px', borderRadius: 99, background: 'var(--af-red)', color: '#FFFFFF', border: 'none', fontSize: 12, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: '0 4px 12px rgba(200,16,46,0.25)' }}
