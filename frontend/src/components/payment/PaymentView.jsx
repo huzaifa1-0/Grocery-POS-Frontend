@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCartStore } from '../../store/useCartStore';
 import { useCartTotals } from '../../hooks/useCartTotals';
@@ -22,11 +22,17 @@ export function PaymentView() {
   const { lines, customer, fulfillment, paymentOnDelivery, clearCart } = useCartStore();
   const { subtotal, discountAmount, totalTax, grandTotal, itemCount } = useCartTotals();
   const { adjustStock, updateCustomerLoyalty, addOrder } = useCatalogStore();
+  const { adjustStock, updateCustomerLoyalty, fetchCustomers } = useCatalogStore();
   const { enqueueFbrInvoice } = useNetworkStore();
-  const { addCashSale } = useDrawerStore();
+  const { addCashSale, fetchDrawerSession } = useDrawerStore();
   const { branch, employee } = useSessionStore();
   const { error, success } = useToast();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (fetchCustomers) fetchCustomers();
+    if (fetchDrawerSession) fetchDrawerSession(branch?.id || 'BR-VAL');
+  }, [fetchCustomers, fetchDrawerSession, branch]);
 
   const [mode, setMode] = useState('cash');
   const [tendered, setTendered] = useState(String(Math.ceil(grandTotal || 0)));

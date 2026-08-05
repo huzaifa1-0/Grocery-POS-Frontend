@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAdminStore } from '../../store/useAdminStore';
-import { getAuditLogs } from '../../utils/auditLogger';
+import { useSessionStore } from '../../store/useSessionStore';
+import { getAuditLogs, fetchServerAuditLogs } from '../../utils/auditLogger';
 import { useToast } from '../../hooks/useToast';
 import { DataTable } from '../common/DataTable';
 import { Badge } from '../common/Badge';
@@ -77,20 +78,43 @@ import {
   Barcode,
   Scale,
   CreditCard,
-  AlertCircle
+  AlertCircle,
+  MapPin
 } from 'lucide-react';
 
 export function AdminView() {
-  const { promotions, rbacUsers, hardwareStatus, fbrSettings, togglePromotion, addPromotion, updateUserStatus, updateFbrSettings } = useAdminStore();
+  const { promotions, rbacUsers, hardwareStatus, fbrSettings, togglePromotion, addPromotion, updateUserStatus, addUser, reassignUserBranch, updateFbrSettings, fetchPromotions, fetchStaff } = useAdminStore();
+  const { branches, addBranch, fetchSessionData } = useSessionStore();
   const { success, info } = useToast();
-  const [tab, setTab] = useState('promos'); // 'promos' | 'rbac' | 'hardware' | 'audit'
+  const [tab, setTab] = useState('promos'); // 'promos' | 'rbac' | 'hardware' | 'audit' | 'branches'
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
 
   // Modals state
   const [showAddPromo, setShowAddPromo] = useState(false);
+  const [showAddUser, setShowAddUser] = useState(false);
+  const [showAddBranch, setShowAddBranch] = useState(false);
   const [showDiagModal, setShowDiagModal] = useState(false);
   const [showEditFbr, setShowEditFbr] = useState(false);
+
+  // New employee form
+  const [newUser, setNewUser] = useState({
+    name: '',
+    role: 'Cashier',
+    dept: 'Front End POS Operations',
+    branchId: '',
+    pin: '',
+  });
+
+  // New branch form
+  const [newBranch, setNewBranch] = useState({
+    name: '',
+    city: 'Lahore',
+    format: 'Superstore',
+    registers: 3,
+    ntn: '4392810-7',
+    gst: '18-4392810-7',
+  });
 
   // New promo form
   const [newPromo, setNewPromo] = useState({
@@ -115,6 +139,14 @@ export function AdminView() {
   const [diagStep, setDiagStep] = useState(0);
 
   const auditLogs = getAuditLogs();
+
+  // Automatically sync live SQLite admin state and audit trails on tab view
+  useEffect(() => {
+    if (tab === 'promos' && fetchPromotions) fetchPromotions();
+    else if (tab === 'rbac' && fetchStaff) fetchStaff();
+    else if (tab === 'branches' && fetchSessionData) fetchSessionData();
+    else if (tab === 'audit') fetchServerAuditLogs();
+  }, [tab, fetchPromotions, fetchStaff, fetchSessionData]);
 
   // Reset filter when tab changes
   const handleTabChange = (nextTab) => {
@@ -170,6 +202,66 @@ export function AdminView() {
     });
   };
 
+  // Handle submit new employee user
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    if (!newUser.name.trim() || !newUser.pin.trim()) return;
+    if (newUser.pin.length < 4) {
+      info('⚠️ Login PIN must be at least 4 digits.');
+      return;
+    }
+    const targetBranchId = newUser.branchId || (branches && branches.length > 0 ? branches[0].id : '');
+    if (!targetBranchId) {
+      info('⚠️ Please create at least one Store Branch first before registering staff members!');
+      return;
+    }
+    const empCode = 'E' + Math.floor(1000 + Math.random() * 9000);
+    await addUser({
+      id: empCode,
+      name: newUser.name.trim(),
+      role: newUser.role,
+      dept: newUser.dept,
+      branchId: targetBranchId,
+      pin: newUser.pin.trim(),
+      active: true,
+    });
+    success(`✔ Registered new staff member ${newUser.name} assigned to store branch ${targetBranchId}!`);
+    setShowAddUser(false);
+    setNewUser({
+      name: '',
+      role: 'Cashier',
+      dept: 'Front End POS Operations',
+      branchId: '',
+      pin: '',
+    });
+  };
+
+  // Handle submit new store branch
+  const handleCreateBranch = async (e) => {
+    e.preventDefault();
+    if (!newBranch.name.trim()) return;
+    const branchCode = 'BR-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+    await addBranch({
+      id: branchCode,
+      name: newBranch.name.trim(),
+      city: newBranch.city.trim() || 'Lahore',
+      format: newBranch.format,
+      registers: Number(newBranch.registers) || 2,
+      ntn: newBranch.ntn || '4392810-7',
+      gst: newBranch.gst || '18-4392810-7',
+    });
+    success(`✔ Provisioned new store location: ${newBranch.name} (${branchCode})!`);
+    setShowAddBranch(false);
+    setNewBranch({
+      name: '',
+      city: 'Lahore',
+      format: 'Superstore',
+      registers: 3,
+      ntn: '4392810-7',
+      gst: '18-4392810-7',
+    });
+  };
+
   // Handle open FBR editor
   const handleOpenFbrEdit = () => {
     setFbrForm({
@@ -219,6 +311,16 @@ export function AdminView() {
     );
   });
 
+  const filteredBranches = (branches || []).filter((b) => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    return (
+      (b.name || '').toLowerCase().includes(q) ||
+      (b.id || '').toLowerCase().includes(q) ||
+      (b.city || '').toLowerCase().includes(q)
+    );
+  });
+
   const activePromosCount = promotions.filter((p) => p.active).length;
   const managersCount = rbacUsers.filter((u) => u.role === 'Store Manager' || u.role === 'Owner/Director').length;
 
@@ -240,7 +342,7 @@ export function AdminView() {
             size="sm"
             onClick={() => {
               togglePromotion(r.id);
-              success(`Toggled promotion status for: ${r.name}`);
+              info(r.active ? `Deactivated campaign (${r.name})` : `✔ Activated campaign (${r.name})`);
             }}
             style={{ fontWeight: 800, borderRadius: 99, padding: '4px 14px', fontSize: 12.5 }}
           >
@@ -249,6 +351,16 @@ export function AdminView() {
         </div>
       ),
     },
+  ];
+
+  const branchColumns = [
+    { header: 'Branch Code ID', render: (b) => <span style={{ fontWeight: 900, fontFamily: 'monospace', color: '#2563EB', fontSize: 14.5 }}>{b.id}</span> },
+    { header: 'Store Location Name', key: 'name', style: { fontWeight: 800, fontSize: 16, color: '#0F172A' } },
+    { header: 'City / Region', key: 'city', style: { fontWeight: 700, fontSize: 14, color: '#475569' } },
+    { header: 'Store Format', render: (b) => <Badge color="amber" style={{ fontWeight: 800, fontSize: 13 }}>🏬 {b.format || 'Express Store'}</Badge> },
+    { header: 'Active POS Terminals', render: (b) => <span style={{ fontWeight: 800, background: '#F1F5F9', padding: '5px 12px', borderRadius: 99, color: '#334155' }}>💻 {b.registers || 2} Touchscreen Regs</span> },
+    { header: 'FBR Tax Identity (NTN / GST)', render: (b) => <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#0F172A', fontSize: 13 }}>NTN: {b.ntn || '4392810-7'} | GST: {b.gst || '18-4392810-7'}</span> },
+    { header: 'Network Status', render: () => <Badge color="green" dot style={{ fontWeight: 800 }}>Online Tier-1 Synchronized</Badge> },
   ];
 
   const userColumns = [
@@ -262,7 +374,44 @@ export function AdminView() {
         </Badge>
       ),
     },
-    { header: 'Register Assignment', render: () => <Badge color="green" dot style={{ fontWeight: 700 }}>Terminal Reg #01 (Active)</Badge> },
+    {
+      header: 'Assigned Store Branch & Transfer',
+      render: (r) => {
+        const assigned = (branches || []).find((b) => b.id === (r.branchId || 'BR-VAL')) || { name: r.branchId || 'Valencia Flagship', id: 'BR-VAL' };
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Badge color="blue" style={{ fontWeight: 800, fontSize: 12.5, padding: '5px 10px', borderRadius: 8 }}>
+              🏢 {assigned.name} ({assigned.id})
+            </Badge>
+            <select
+              value={assigned.id}
+              onChange={(e) => {
+                reassignUserBranch(r.id, e.target.value);
+                const targetName = (branches || []).find((b) => b.id === e.target.value)?.name || e.target.value;
+                success(`✔ Reassigned ${r.name} to store branch: ${targetName}`);
+              }}
+              style={{
+                height: 30,
+                padding: '0 8px',
+                borderRadius: 8,
+                border: '1px solid #CBD5E1',
+                background: '#F8FAFC',
+                fontWeight: 700,
+                fontSize: 12,
+                color: '#334155',
+                cursor: 'pointer',
+              }}
+            >
+              {(branches || []).map((b) => (
+                <option key={b.id} value={b.id}>
+                  Transfer ➡️ {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        );
+      },
+    },
     {
       header: 'Account Permissions',
       render: (r) => (
@@ -471,6 +620,14 @@ export function AdminView() {
             <span className="badge badge-grey" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{rbacUsers.length}</span>
           </button>
           <button
+            className={`admin-section-btn ${tab === 'branches' ? 'active' : ''}`}
+            onClick={() => handleTabChange('branches')}
+          >
+            <MapPin size={18} />
+            <span>Store Branches</span>
+            <span className="badge badge-blue" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{(branches || []).length}</span>
+          </button>
+          <button
             className={`admin-section-btn ${tab === 'hardware' ? 'active' : ''}`}
             onClick={() => handleTabChange('hardware')}
           >
@@ -499,6 +656,7 @@ export function AdminView() {
               placeholder={
                 tab === 'promos' ? 'Search campaigns or scope...' :
                 tab === 'rbac' ? 'Search staff ID, name, role...' :
+                tab === 'branches' ? 'Search store name, city, code...' :
                 tab === 'audit' ? 'Search event code, actor, text...' :
                 'Search settings...'
               }
@@ -602,6 +760,32 @@ export function AdminView() {
         </div>
       )}
 
+      {/* SECTION VIEW 1.5: STORE BRANCHES & RETAIL NETWORK */}
+      {tab === 'branches' && (
+        <div className="card card-pad vstack gap-14" style={{ borderRadius: 18, border: '1px solid var(--af-line)', boxShadow: '0 4px 16px rgba(15,23,42,0.03)' }}>
+          <div className="hstack flex-between" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <MapPin size={20} style={{ color: '#2563EB' }} />
+                Enterprise Retail Store Branches &amp; FBR Network
+              </h3>
+              <p className="muted" style={{ fontSize: 13, margin: '4px 0 0', fontWeight: 600 }}>
+                Manage flagship stores, express outlets, and vault locations across Pakistan. Each store receives designated terminal cashier login authority.
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <Badge color="green" style={{ fontSize: 12.5, padding: '6px 12px', fontWeight: 800 }}>
+                🏢 Multi-Store Active
+              </Badge>
+              <Button variant="primary" size="sm" icon={Plus} onClick={() => setShowAddBranch(true)} style={{ fontWeight: 800, borderRadius: 99, padding: '8px 18px', backgroundColor: '#2563EB', color: '#FFFFFF', boxShadow: '0 4px 12px rgba(37,99,235,0.2)' }}>
+                Add Store Branch
+              </Button>
+            </div>
+          </div>
+          <DataTable columns={branchColumns} data={filteredBranches} emptyMessage="No store branch locations match your search criteria" />
+        </div>
+      )}
+
       {/* SECTION VIEW 2: RBAC STAFF ROSTER */}
       {tab === 'rbac' && (
         <div className="card card-pad vstack gap-14" style={{ borderRadius: 18, border: '1px solid var(--af-line)', boxShadow: '0 4px 16px rgba(15,23,42,0.03)' }}>
@@ -615,9 +799,14 @@ export function AdminView() {
                 Manager PIN 9999 or Owner PIN 7777 bypasses cashier void restrictions, safe drops, and Z-report shift locking.
               </p>
             </div>
-            <Badge color="amber" style={{ fontSize: 12.5, padding: '6px 12px', fontWeight: 800 }}>
-              🔒 Multi-Tier PIN Authority Active
-            </Badge>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <Badge color="amber" style={{ fontSize: 12.5, padding: '6px 12px', fontWeight: 800 }}>
+                🔒 Multi-Tier PIN Authority Active
+              </Badge>
+              <Button variant="primary" size="sm" icon={Plus} onClick={() => { setNewUser(prev => ({ ...prev, branchId: prev.branchId || (branches && branches[0]?.id) || '' })); setShowAddUser(true); }} style={{ fontWeight: 800, borderRadius: 99, padding: '8px 18px', boxShadow: '0 4px 12px rgba(37,99,235,0.2)' }}>
+                Register Staff Personnel
+              </Button>
+            </div>
           </div>
           <DataTable columns={userColumns} data={filteredUsers} emptyMessage="No staff roster personnel match your search filters" />
         </div>
@@ -1031,6 +1220,196 @@ export function AdminView() {
             </Button>
             <Button type="submit" variant="primary" icon={Check} style={{ fontWeight: 800, padding: '10px 24px' }}>
               Save &amp; Re-Synchronize Tokens
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* =========================================================
+          MODAL 4: REGISTER NEW STAFF PERSONNEL (RBAC)
+          ========================================================= */}
+      <Modal
+        isOpen={showAddUser}
+        onClose={() => setShowAddUser(false)}
+        title="Register Staff Personnel & RBAC Security Authority (FR44, FR45)"
+        width={540}
+      >
+        <form onSubmit={handleCreateUser} className="vstack gap-16" style={{ padding: '4px 0' }}>
+          <div style={{ background: '#EFF6FF', padding: 14, borderRadius: 12, border: '1px solid #BFDBFE', display: 'flex', gap: 12, alignItems: 'center' }}>
+            <ShieldCheck size={28} style={{ color: '#2563EB', flexShrink: 0 }} />
+            <div style={{ fontSize: 13, color: '#1E3A8A', fontWeight: 600 }}>
+              New personnel will instantly receive login credentials for POS checkout terminals. Store Managers and Owner PINs automatically override cashier void &amp; drop restrictions.
+            </div>
+          </div>
+
+          <div className="vstack gap-6">
+            <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>Employee Roster Full Name *</label>
+            <Input
+              placeholder="e.g., Saeed Anwar"
+              value={newUser.name}
+              onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+              style={{ fontWeight: 700 }}
+              required
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div className="vstack gap-6">
+              <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>Security Authority Role *</label>
+              <Select
+                value={newUser.role}
+                onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
+                options={[
+                  { value: 'Cashier', label: '👤 Cashier (Billing Terminal)' },
+                  { value: 'Department Supervisor', label: '👔 Department Supervisor' },
+                  { value: 'Store/Branch Manager', label: '🛡️ Store/Branch Manager' },
+                  { value: 'Online Fulfillment Staff', label: '📦 Online Fulfillment Staff' },
+                  { value: 'Regional/Multi-branch Admin', label: '🌐 Regional Admin' },
+                  { value: 'Owner/Executive', label: '👑 Owner/Executive (Full Access)' },
+                ]}
+                style={{ fontWeight: 800, color: newUser.role.includes('Manager') || newUser.role.includes('Owner') ? '#D97706' : '#0F172A' }}
+              />
+            </div>
+            <div className="vstack gap-6">
+              <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>Assigned Department</label>
+              <Select
+                value={newUser.dept}
+                onChange={(e) => setNewUser({ ...newUser, dept: e.target.value })}
+                options={[
+                  'Front End POS Operations',
+                  'Fresh & Grocery',
+                  'Apparel & Fashion',
+                  'Electronics & Hardware',
+                  'Supermarket Vault / Safe',
+                  'All Departments (Storewide)',
+                ]}
+                style={{ fontWeight: 700 }}
+              />
+            </div>
+          </div>
+
+          <div className="vstack gap-6">
+            <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>Assigned Store Branch Location *</label>
+            <Select
+              value={newUser.branchId || (branches && branches[0]?.id) || ''}
+              onChange={(e) => setNewUser({ ...newUser, branchId: e.target.value })}
+              options={(branches || []).map((b) => ({ value: b.id, label: `🏢 ${b.name} (${b.city || 'Lahore'} - Regs: ${b.registers || 2})` }))}
+              style={{ fontWeight: 800, color: '#2563EB' }}
+            />
+            <span style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Determines which physical supermarket location this employee can log into.</span>
+          </div>
+
+          <div className="vstack gap-6">
+            <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>4-Digit Terminal Login PIN *</label>
+            <Input
+              type="password"
+              maxLength={6}
+              placeholder="e.g., 8888 (Numeric Login PIN)"
+              value={newUser.pin}
+              onChange={(e) => setNewUser({ ...newUser, pin: e.target.value })}
+              style={{ fontFamily: 'monospace', fontWeight: 900, fontSize: 18, letterSpacing: '4px', color: '#2563EB' }}
+              required
+            />
+            <span style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>This PIN authorizes shifts, cash drops, and register overrides on terminal touchscreens.</span>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 10, borderTop: '1px solid var(--af-line)', paddingTop: 14 }}>
+            <Button type="button" variant="outline" onClick={() => setShowAddUser(false)} style={{ fontWeight: 700 }}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" icon={Check} style={{ fontWeight: 800, padding: '10px 24px', backgroundColor: '#2563EB', color: '#FFFFFF' }}>
+              Confirm Staff Registration
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* =========================================================
+          MODAL 5: ADD STORE BRANCH LOCATION
+          ========================================================= */}
+      <Modal
+        isOpen={showAddBranch}
+        onClose={() => setShowAddBranch(false)}
+        title="Provision Enterprise Store Branch Location"
+        width={560}
+      >
+        <form onSubmit={handleCreateBranch} className="vstack gap-16" style={{ padding: '4px 0' }}>
+          <div style={{ background: '#F0FDF4', padding: 14, borderRadius: 12, border: '1px solid #BBF7D0', display: 'flex', gap: 12, alignItems: 'center' }}>
+            <MapPin size={28} style={{ color: '#16A34A', flexShrink: 0 }} />
+            <div style={{ fontSize: 13, color: '#14532D', fontWeight: 600 }}>
+              New retail store locations are instantly registered with FBR Tier-1 fiscal encryption protocols and made available across all terminal login screens.
+            </div>
+          </div>
+
+          <div className="vstack gap-6">
+            <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>Store Location / Branch Name *</label>
+            <Input
+              placeholder="e.g., Model Town Express Store"
+              value={newBranch.name}
+              onChange={(e) => setNewBranch({ ...newBranch, name: e.target.value })}
+              style={{ fontWeight: 800, fontSize: 15 }}
+              required
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div className="vstack gap-6">
+              <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>City / Regional Territory *</label>
+              <Input
+              placeholder="e.g., Lahore"
+              value={newBranch.city}
+              onChange={(e) => setNewBranch({ ...newBranch, city: e.target.value })}
+              style={{ fontWeight: 700 }}
+              required
+              />
+            </div>
+            <div className="vstack gap-6">
+              <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>Store Format Classification</label>
+              <Select
+                value={newBranch.format}
+                onChange={(e) => setNewBranch({ ...newBranch, format: e.target.value })}
+                options={[
+                  'Superstore Flagship',
+                  'Express Convenience',
+                  'Hypermarket',
+                  'Wholesale Depot & Vault',
+                ]}
+                style={{ fontWeight: 800 }}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div className="vstack gap-6">
+              <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>Number of POS Registers *</label>
+              <Input
+                type="number"
+                min={1}
+                max={50}
+                value={newBranch.registers}
+                onChange={(e) => setNewBranch({ ...newBranch, registers: e.target.value })}
+                style={{ fontWeight: 800 }}
+                required
+              />
+            </div>
+            <div className="vstack gap-6">
+              <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>FBR Tax Identity (NTN) *</label>
+              <Input
+                placeholder="4392810-7"
+                value={newBranch.ntn}
+                onChange={(e) => setNewBranch({ ...newBranch, ntn: e.target.value })}
+                style={{ fontFamily: 'monospace', fontWeight: 800 }}
+                required
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 10, borderTop: '1px solid var(--af-line)', paddingTop: 14 }}>
+            <Button type="button" variant="outline" onClick={() => setShowAddBranch(false)} style={{ fontWeight: 700 }}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" icon={Check} style={{ fontWeight: 800, padding: '10px 24px', backgroundColor: '#16A34A', color: '#FFFFFF' }}>
+              Confirm &amp; Deploy Store Branch
             </Button>
           </div>
         </form>

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useDrawerStore } from '../../store/useDrawerStore';
+import { useSessionStore } from '../../store/useSessionStore';
 import { useRbac } from '../../hooks/useRbac';
 import { useToast } from '../../hooks/useToast';
 import { Modal } from '../common/Modal';
@@ -125,10 +126,18 @@ export function DrawerView() {
     recordCashDrop,
     updateDenominations,
     closeDrawer,
+    fetchDrawerSession,
   } = useDrawerStore();
 
+  const { branch } = useSessionStore();
   const { requireApproval } = useRbac();
   const { success, info, error } = useToast();
+
+  useEffect(() => {
+    if (fetchDrawerSession) {
+      fetchDrawerSession(branch?.id || 'BR-VAL');
+    }
+  }, [fetchDrawerSession, branch]);
 
   const [shiftSelection, setShiftSelection] = useState('Current Shift #1 (Morning)');
   const [showPayoutModal, setShowPayoutModal] = useState(false);

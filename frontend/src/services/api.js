@@ -3,7 +3,7 @@
  * Connects Frontend POS Terminal to the Live Node.js / Prisma Backend
  */
 
-const BASE_URL = 'http://localhost:5000/api/v1';
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://grocery-pos-backend-production.up.railway.app/api/v1';
 
 // Internal token storage for cashier shift authentication
 let authToken = localStorage.getItem('af_pos_token') || null;
@@ -67,6 +67,18 @@ export const apiLogin = (branchId, employeeId, pin) =>
 export const apiGetBranches = () => request('/branches');
 export const apiGetEmployees = () => request('/employees');
 
+export const apiCreateBranch = (branchData) =>
+  request('/branches', {
+    method: 'POST',
+    body: JSON.stringify(branchData),
+  });
+
+export const apiCreateEmployee = (employeeData) =>
+  request('/employees', {
+    method: 'POST',
+    body: JSON.stringify(employeeData),
+  });
+
 // ---------------------------------------------------------------------------
 // 2. CATALOG & INVENTORY
 // ---------------------------------------------------------------------------
@@ -82,7 +94,8 @@ export const apiGetProducts = (dept = 'all', search = '') => {
 };
 
 // ---------------------------------------------------------------------------
-// 3. CUSTOMER CRM & LOYALTY
+// ---------------------------------------------------------------------------
+// 3. CUSTOMER CRM, LOYALTY & GIFT CARDS
 // ---------------------------------------------------------------------------
 
 export const apiGetCustomers = (search = '') => {
@@ -96,11 +109,47 @@ export const apiCreateCustomer = (customerData) =>
     body: JSON.stringify(customerData),
   });
 
+export const apiGetCustomerById = (id) => request(`/customers/${encodeURIComponent(id)}`);
+
+export const apiGetCustomerHistory = (id) => request(`/customers/${encodeURIComponent(id)}/history`);
+
+export const apiUpdateCustomer = (id, customerData) =>
+  request(`/customers/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(customerData),
+  });
+
+export const apiUpdateCustomerLoyalty = (id, deltaPoints) =>
+  request(`/customers/${encodeURIComponent(id)}/loyalty`, {
+    method: 'PATCH',
+    body: JSON.stringify({ deltaPoints }),
+  });
+
+export const apiGetGiftCard = (code) => request(`/gift-cards/${encodeURIComponent(code)}`);
+
+export const apiRedeemGiftCard = (code, amount) =>
+  request(`/gift-cards/${encodeURIComponent(code)}/redeem`, {
+    method: 'POST',
+    body: JSON.stringify({ amount }),
+  });
+
 // ---------------------------------------------------------------------------
 // 4. PROMOTIONS & VOUCHERS
 // ---------------------------------------------------------------------------
 
 export const apiGetPromotions = () => request('/promotions/active');
+export const apiGetAllPromotions = () => request('/promotions');
+
+export const apiCreatePromotion = (promoData) =>
+  request('/promotions', {
+    method: 'POST',
+    body: JSON.stringify(promoData),
+  });
+
+export const apiTogglePromotion = (id) =>
+  request(`/promotions/${encodeURIComponent(id)}/toggle`, {
+    method: 'PATCH',
+  });
 
 // ---------------------------------------------------------------------------
 // 5. PARKED CARTS (HOLD & RECALL QUEUE)
@@ -141,3 +190,147 @@ export const apiGetInvoices = (branchId = '') => {
   const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : '';
   return request(`/checkout/invoices${query}`);
 };
+
+export const apiGetFbrStatus = () => request('/fbr/status');
+
+export const apiFlushFbrQueue = () =>
+  request('/fbr/flush', {
+    method: 'POST',
+  });
+
+// ---------------------------------------------------------------------------
+// 7. OMNICHANNEL ORDERS & FULFILLMENT TOWER
+// ---------------------------------------------------------------------------
+
+export const apiGetOrders = (branchId = '', status = '', channel = '') => {
+  const params = new URLSearchParams();
+  if (branchId) params.append('branchId', branchId);
+  if (status) params.append('status', status);
+  if (channel) params.append('channel', channel);
+  const query = params.toString() ? `?${params.toString()}` : '';
+  return request(`/orders${query}`);
+};
+
+export const apiUpdateOrderStatus = (id, status, employeeName = 'Fulfillment Staff') =>
+  request(`/orders/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, employeeName }),
+  });
+
+export const apiCreateOrder = (orderData) =>
+  request('/orders', {
+    method: 'POST',
+    body: JSON.stringify(orderData),
+  });
+
+// ---------------------------------------------------------------------------
+// 8. SUPPLIERS, WHOLESALE PURCHASE ORDERS & INVENTORY VARIANCES
+// ---------------------------------------------------------------------------
+
+export const apiGetSuppliers = () => request('/suppliers');
+
+export const apiCreateSupplier = (supplierData) =>
+  request('/suppliers', {
+    method: 'POST',
+    body: JSON.stringify(supplierData),
+  });
+
+export const apiUpdateSupplier = (id, supplierData) =>
+  request(`/suppliers/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(supplierData),
+  });
+
+export const apiGetPurchaseOrders = () => request('/purchase-orders');
+
+export const apiCreatePurchaseOrder = (poData) =>
+  request('/purchase-orders', {
+    method: 'POST',
+    body: JSON.stringify(poData),
+  });
+
+export const apiUpdatePOStatus = (id, status) =>
+  request(`/purchase-orders/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+
+export const apiAdjustStock = (sku, delta, reason = 'POS Adjustment') =>
+  request(`/inventory/${encodeURIComponent(sku)}/adjust`, {
+    method: 'PATCH',
+    body: JSON.stringify({ delta: Number(delta), reason }),
+  });
+
+// ---------------------------------------------------------------------------
+// 9. REGISTER CASH DRAWER & Z-REPORTS
+// ---------------------------------------------------------------------------
+
+export const apiGetDrawerSession = (branchId = 'BR-VAL', register = 1) =>
+  request(`/drawer/session?branchId=${encodeURIComponent(branchId)}&register=${Number(register)}`);
+
+export const apiRecordPayout = (sessionId, reason, amount, authorizedBy) =>
+  request('/drawer/payout', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId, reason, amount, authorizedBy }),
+  });
+
+export const apiRecordDrop = (sessionId, amount, authorizedBy) =>
+  request('/drawer/drop', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId, amount, authorizedBy }),
+  });
+
+export const apiUpdateDenominations = (denominations, branchId = 'BR-VAL', register = 1) =>
+  request('/drawer/denominations', {
+    method: 'PATCH',
+    body: JSON.stringify({ denominations, branchId, register }),
+  });
+
+export const apiCloseDrawer = (sessionId, declaredCash) =>
+  request('/drawer/close', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId, declaredCash }),
+  });
+
+// ---------------------------------------------------------------------------
+// 10. ADMIN STAFF MANAGEMENT & SECURITY AUDIT LOGS
+// ---------------------------------------------------------------------------
+
+export const apiUpdateEmployeeStatus = (id, active, adminName = 'Administrator') =>
+  request(`/employees/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ active, adminName }),
+  });
+
+export const apiUpdateEmployeeBranch = (id, branchId, adminName = 'Administrator') =>
+  request(`/employees/${encodeURIComponent(id)}/branch`, {
+    method: 'PATCH',
+    body: JSON.stringify({ branchId, adminName }),
+  });
+
+export const apiGetAuditLogs = () => request('/audit-logs');
+
+export const apiCreateAuditLog = (action, message, employee = 'System') =>
+  request('/audit-logs', {
+    method: 'POST',
+    body: JSON.stringify({ action, message, employee }),
+  });
+
+// ---------------------------------------------------------------------------
+// 11. ENTERPRISE ANALYTICS & REPORTS
+// ---------------------------------------------------------------------------
+
+export const apiGetSalesSummary = (branchId = '', startDate = '', endDate = '') => {
+  const params = new URLSearchParams();
+  if (branchId) params.append('branchId', branchId);
+  if (startDate) params.append('startDate', startDate);
+  if (endDate) params.append('endDate', endDate);
+  const query = params.toString() ? `?${params.toString()}` : '';
+  return request(`/reports/sales-summary${query}`);
+};
+
+export const apiGetDepartmentSales = (branchId = '') => {
+  const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : '';
+  return request(`/reports/department-sales${query}`);
+};
+

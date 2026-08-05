@@ -1,17 +1,1 @@
-export const BRANCHES = [
-  {id:'BR-VAL', name:'Valencia', city:'Lahore', format:'Flagship', fbr:'active', registers:5, ntn: '9876543-2', gst: '1234567-8'},
-  {id:'BR-BTL', name:'Bahria Town Lahore', city:'Lahore', format:'Flagship', fbr:'active', registers:4, ntn: '9876543-3', gst: '1234567-9'},
-  {id:'BR-DHA6', name:'DHA 6', city:'Lahore', format:'Flagship', fbr:'active', registers:4, ntn: '9876543-4', gst: '1234567-1'},
-  {id:'BR-FSD', name:'Kohinoor', city:'Faisalabad', format:'Flagship', fbr:'active', registers:4, ntn: '9876543-5', gst: '1234567-2'},
-  {id:'BR-ISD', name:'Centaurus', city:'Islamabad', format:'Flagship', fbr:'active', registers:5, ntn: '9876543-6', gst: '1234567-3'},
-  {id:'BR-RWP', name:'Bahria Town', city:'Rawalpindi', format:'Flagship', fbr:'active', registers:3, ntn: '9876543-7', gst: '1234567-4'},
-  {id:'BR-GRW', name:'Gujranwala', city:'Gujranwala', format:'Flagship', fbr:'active', registers:3, ntn: '9876543-8', gst: '1234567-5'},
-  {id:'BR-SKT', name:'Sialkot', city:'Sialkot', format:'Flagship', fbr:'pending', registers:3, ntn: 'Pending', gst: 'Pending'},
-  {id:'BR-HC', name:'Hussain Chowk Express', city:'Lahore', format:'Express', fbr:'active', registers:3, ntn: '9876543-9', gst: '1234567-6'},
-  {id:'BR-GC', name:'Gold Crest Express', city:'Lahore', format:'Express', fbr:'active', registers:2, ntn: '9876544-0', gst: '1234567-7'},
-  {id:'BR-JT', name:'Johar Town Express', city:'Lahore', format:'Express', fbr:'active', registers:2, ntn: '9876544-1', gst: '1234568-0'},
-  {id:'BR-LC', name:'Lake City', city:'Lahore', format:'Express', fbr:'active', registers:2, ntn: '9876544-2', gst: '1234568-1'},
-  {id:'BR-SHD', name:'Shadman', city:'Lahore', format:'Express', fbr:'active', registers:2, ntn: '9876544-3', gst: '1234568-2'},
-  {id:'BR-AIT', name:'Allama Iqbal Town', city:'Lahore', format:'Express', fbr:'active', registers:2, ntn: '9876544-4', gst: '1234568-3'},
-  {id:'BR-MBD', name:'Mandi Bahauddin', city:'Mandi Bahauddin', format:'Express', fbr:'pending', registers:2, ntn: 'Pending', gst: 'Pending'},
-];
+export const BRANCHES = [];
