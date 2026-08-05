@@ -3,7 +3,7 @@
  * Connects Frontend POS Terminal to the Live Node.js / Prisma Backend
  */
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'https://grocery-pos-backend-production.up.railway.app/api/v1';
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://grocery-pos-backend-production.up.railway.app/api/';
 
 // Internal token storage for cashier shift authentication
 let authToken = localStorage.getItem('af_pos_token') || null;
@@ -101,6 +101,11 @@ export const apiGetProducts = (dept = 'all', search = '') => {
 export const apiGetCustomers = (search = '') => {
   const queryString = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
   return request(`/customers${queryString}`);
+};
+
+export const apiGetCustomerAnalytics = (timeframe = '') => {
+  const query = timeframe ? `?timeframe=${encodeURIComponent(timeframe)}` : '';
+  return request(`/customers/analytics${query}`);
 };
 
 export const apiCreateCustomer = (customerData) =>

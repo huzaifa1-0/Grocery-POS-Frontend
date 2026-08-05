@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useToast } from '../../hooks/useToast';
-import { apiGetCustomerHistory } from '../../services/api';
+import { apiGetCustomerHistory, apiGetCustomerAnalytics } from '../../services/api';
 import { logAudit } from '../../utils/auditLogger';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { fmt } from '../../utils/currency';
 import { Users, Gift, ShieldCheck, UserPlus, Search, Award, ChevronDown, Send, FileText, ArrowUpRight, TrendingUp } from 'lucide-react';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
 export function CustomersView() {
   const { customers, addCustomer, fetchCustomers } = useCatalogStore();
@@ -22,6 +23,15 @@ export function CustomersView() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [retentionFilter, setRetentionFilter] = useState('This Year');
   const [aovFilter, setAovFilter] = useState('Customers');
+  const [serverAnalytics, setServerAnalytics] = useState(null);
+
+  useEffect(() => {
+    apiGetCustomerAnalytics(retentionFilter)
+      .then((data) => {
+        if (data) setServerAnalytics(data);
+      })
+      .catch((err) => console.warn('Could not load customer analytics from backend:', err.message));
+  }, [retentionFilter, aovFilter]);
 
   // Form states for adding customer
   const [name, setName] = useState('');
@@ -86,14 +96,28 @@ export function CustomersView() {
     return { avatar, lastPurchase, totalSpent };
   };
 
-  // Retention bars simulation data
-  const retentionBars = [
-    { label: 'VIP', pct: 21, active: false },
-    { label: 'Return', pct: 14, active: false },
-    { label: 'Deal Seekers', pct: 26, active: true },
-    { label: 'One-Time Buyers', pct: 29, active: false },
-    { label: 'Subscription Customers', pct: 8, active: false },
+  // Live Retention bars data from backend database
+  const defaultRetention = [
+    { label: 'VIP', pct: 0, active: false },
+    { label: 'Return', pct: 0, active: false },
+    { label: 'Deal Seekers', pct: 0, active: false },
+    { label: 'One-Time Buyers', pct: 0, active: false },
+    { label: 'Subscription Customers', pct: 0, active: false },
   ];
+  const retentionBars = (serverAnalytics && Array.isArray(serverAnalytics.retention)) ? serverAnalytics.retention : defaultRetention;
+
+  const defaultAov = [
+    { category: 'VIP', aov: 0 },
+    { category: 'Return', aov: 0 },
+    { category: 'Deal', aov: 0 },
+    { category: 'One-Time', aov: 0 },
+    { category: 'Subs', aov: 0 },
+    { category: 'Family', aov: 0 },
+    { category: 'Bulk', aov: 0 },
+    { category: 'Loyalty', aov: 0 },
+  ];
+  const aovData = (serverAnalytics && Array.isArray(serverAnalytics.aov)) ? serverAnalytics.aov : defaultAov;
+  const peakCallout = serverAnalytics?.peakCallout || { label: 'AOV', value: 0, segment: 'No Sales Yet' };
 
   return (
     <div className="customers-dashboard-layout">
@@ -177,11 +201,13 @@ export function CustomersView() {
         </div>
 
         {/* CARD 2: AVERAGE ORDER VALUE (AOV) & LOYALTY CURVE */}
-        <div className="analytics-card">
-          <div className="analytics-card-header">
-            <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0F172A', margin: 0 }}>
-              Average Order Value
-            </h3>
+        <div className="analytics-card" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div className="analytics-card-header" style={{ position: 'relative' }}>
+            <div>
+              <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0F172A', margin: 0 }}>
+                Average Order Value
+              </h3>
+            </div>
             <div 
               className="analytics-dropdown-btn"
               onClick={() => {
@@ -196,60 +222,58 @@ export function CustomersView() {
             </div>
           </div>
 
-          {/* AREA WAVE CHART DISPLAY */}
-          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 220, paddingTop: 10 }}>
-            {/* Y-AXIS LABELS */}
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 28, paddingRight: 4 }}>
-              <span>30%</span>
-              <span>25%</span>
-              <span>20%</span>
-              <span>15%</span>
-              <span>10%</span>
-              <span>5%</span>
-              <span>0%</span>
+          {/* AREA CHART DISPLAY */}
+          <div style={{ position: 'relative', height: 230, minHeight: 230, width: '100%', marginTop: 14, flex: 1 }}>
+            {/* DYNAMIC CALLOUT BADGE FROM REAL DATA */}
+            <div style={{ position: 'absolute', top: 0, right: '18%', background: '#FEF2F2', border: '1.5px solid var(--af-red)', borderRadius: 12, padding: '6px 14px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.18)', zIndex: 10, textAlign: 'center', pointerEvents: 'none' }}>
+              <div style={{ fontSize: 11, fontWeight: 900, color: 'var(--af-red)' }}>{peakCallout.label || 'AOV'}</div>
+              <div style={{ fontSize: 14.5, fontWeight: 900, color: '#0F172A' }}>{fmt(peakCallout.value || 0)}</div>
+              <div style={{ fontSize: 10.5, color: '#64748B', fontWeight: 700 }}>{peakCallout.segment || 'No Data'}</div>
             </div>
 
-            {/* SVG SMOOTH WAVE GRAPH WITH LABELS ABOVE DOTTED LINE */}
-            <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '2px dotted #94A3B8', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6 }}>
-              
-              {/* CALLOUT BADGE ABOVE FAMILY POINT */}
-              <div style={{ position: 'absolute', top: 8, right: '22%', background: '#FEF2F2', border: '1.5px solid var(--af-red)', borderRadius: 12, padding: '6px 12px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center' }}>
-                <div style={{ fontSize: 11, fontWeight: 900, color: 'var(--af-red)' }}>AOV</div>
-                <div style={{ fontSize: 14.5, fontWeight: 900, color: '#0F172A' }}>Rs 15,400</div>
-                <div style={{ fontSize: 10, color: '#64748B', fontWeight: 700 }}>Family Shoppers</div>
-              </div>
-
-              <svg width="100%" height="150" viewBox="0 0 500 150" style={{ overflow: 'visible' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={aovData} margin={{ top: 35, right: 15, left: 0, bottom: 5 }}>
                 <defs>
                   <linearGradient id="afAovGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--af-red)" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="var(--af-red)" stopOpacity="0.01" />
+                    <stop offset="0%" stopColor="var(--af-red)" stopOpacity={0.4} />
+                    <stop offset="100%" stopColor="var(--af-red)" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                
-                {/* Smooth wave fill area */}
-                <path d="M 10,130 Q 80,130 140,75 T 270,100 T 380,20 T 480,110 L 480,150 L 10,150 Z" fill="url(#afAovGrad)" />
-                
-                {/* Stroke curve */}
-                <path d="M 10,130 Q 80,130 140,75 T 270,100 T 380,20 T 480,110" fill="none" stroke="var(--af-red)" strokeWidth="3.5" strokeLinecap="round" />
-
-                {/* Highlight dot on Family peak */}
-                <circle cx="380" cy="20" r="6" fill="#FFFFFF" stroke="var(--af-red)" strokeWidth="3" />
-                <line x1="380" y1="26" x2="380" y2="150" stroke="var(--af-red)" strokeWidth="1.5" strokeDasharray="3 3" />
-              </svg>
-
-              {/* X-AXIS CATEGORY LABELS POSITIONED ABOVE DOTTED LINE */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#475569', padding: '0 8px', zIndex: 2 }}>
-                <span>VIP</span>
-                <span>Return</span>
-                <span>Deal</span>
-                <span>One-Time</span>
-                <span>Subs</span>
-                <span style={{ color: 'var(--af-red)', fontWeight: 900 }}>Family</span>
-                <span>Bulk</span>
-                <span>Loyalty</span>
-              </div>
-            </div>
+                <XAxis dataKey="category" stroke="#64748B" fontSize={11.5} fontWeight={800} tickLine={false} axisLine={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }} />
+                <YAxis
+                  stroke="#94A3B8"
+                  fontSize={11.5}
+                  fontWeight={700}
+                  tickLine={false}
+                  axisLine={false}
+                  width={55}
+                  tickFormatter={(val) => val > 0 ? `Rs ${Math.round(val/1000)}k` : 'Rs 0'}
+                />
+                <Tooltip
+                  formatter={(val) => [fmt(val), 'Average Order Value']}
+                  contentStyle={{
+                    background: '#0F172A',
+                    color: '#FFFFFF',
+                    borderRadius: 12,
+                    border: '1px solid #334155',
+                    boxShadow: '0 8px 20px rgba(0,0,0,0.35)',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    padding: '8px 12px',
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="aov"
+                  stroke="var(--af-red)"
+                  strokeWidth={3.5}
+                  fillOpacity={1}
+                  fill="url(#afAovGrad)"
+                  dot={{ r: 4, strokeWidth: 2, fill: '#FFFFFF', stroke: 'var(--af-red)' }}
+                  activeDot={{ r: 7, fill: 'var(--af-red)', stroke: '#FFFFFF', strokeWidth: 2 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
       </div>
