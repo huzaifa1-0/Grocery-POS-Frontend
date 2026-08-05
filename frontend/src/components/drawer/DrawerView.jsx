@@ -263,13 +263,12 @@ export function DrawerView() {
             <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0 }}>
               Cash Vault &amp; Shift Reconciliation Tower
             </h2>
-            <p className="muted" style={{ fontSize: 13.5, margin: 0, fontWeight: 600 }}>
-              Manage till opening floats, RBAC manager petty cash payouts, secure vault drops, and FBR SRO 288 Z-Report auditing
-            </p>
           </div>
+
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+
           {opened && isCurrent ? (
             <div
               style={{

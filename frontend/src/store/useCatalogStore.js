@@ -212,6 +212,11 @@ export const useCatalogStore = create((set, get) => ({
     );
   },
 
+  addOrder: (order) => {
+    set({ orders: [order, ...get().orders] });
+    logAudit('ORDER_CREATED', `New POS order ${order.id} placed via ${order.channel} (${order.paymentMethod})`);
+  },
+
   receivePurchaseOrder: (poId) => {
     const pos = get().purchaseOrders;
     const po = pos.find((item) => item.id === poId);

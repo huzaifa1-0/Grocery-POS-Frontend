@@ -122,59 +122,62 @@ export function CustomersView() {
           </div>
 
           {/* BAR CHART GRAPH DISPLAY */}
-          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 220, paddingTop: 10 }}>
-            {/* Y-AXIS LABELS */}
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 28, paddingRight: 4 }}>
-              <span>30%</span>
-              <span>25%</span>
-              <span>20%</span>
-              <span>15%</span>
-              <span>10%</span>
-              <span>5%</span>
-              <span>0%</span>
-            </div>
+          <div className="analytics-scroll-container">
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 120, paddingTop: 10, minWidth: 480 }}>
+              {/* Y-AXIS LABELS */}
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 16, paddingRight: 4 }}>
+                <span>30%</span>
+                <span>25%</span>
+                <span>20%</span>
+                <span>15%</span>
+                <span>10%</span>
+                <span>5%</span>
+                <span>0%</span>
+              </div>
 
-            {/* SEGMENTED COLUMNS WITH LABELS ABOVE DOTTED LINE */}
-            <div style={{ flex: 1, display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '100%', paddingBottom: 6, borderBottom: '2px dotted #94A3B8', position: 'relative' }}>
-              {retentionBars.map((b, idx) => {
-                const heightPx = (b.pct / 30) * 145;
-                return (
-                  <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
-                    {/* BAR STRIP WITH SEGMENTS & HOVER INSTRUCTION */}
-                    <div 
-                      title={`${b.label}: ${b.pct}% share of total POS shoppers`}
-                      style={{
-                        width: 44,
-                        height: Math.max(20, heightPx),
-                        background: b.active ? 'linear-gradient(180deg, var(--af-red) 0%, #E11D48 100%)' : '#E2E8F0',
-                        borderRadius: '8px 8px 4px 4px',
-                        position: 'relative',
-                        transition: 'all 0.3s ease',
-                        cursor: 'pointer',
-                        boxShadow: b.active ? '0 8px 20px -4px rgba(200, 16, 46, 0.35)' : 'none',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-evenly',
-                        padding: '2px 0',
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.transform = 'scaleY(1.04)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; }}
-                    >
-                      {/* Segment dividing lines */}
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <div key={s} style={{ width: '100%', height: 1.5, background: '#FFFFFF', opacity: 0.4 }} />
-                      ))}
+              {/* SEGMENTED COLUMNS WITH LABELS ABOVE DOTTED LINE */}
+              <div style={{ flex: 1, display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '100%', paddingBottom: 6, borderBottom: '2px dotted #94A3B8', position: 'relative' }}>
+                {retentionBars.map((b, idx) => {
+                  const heightPx = (b.pct / 30) * 80;
+                  return (
+                    <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+                      {/* BAR STRIP WITH SEGMENTS & HOVER INSTRUCTION */}
+                      <div 
+                        title={`${b.label}: ${b.pct}% share of total POS shoppers`}
+                        style={{
+                          width: 44,
+                          height: Math.max(20, heightPx),
+                          background: b.active ? 'linear-gradient(180deg, var(--af-red) 0%, #E11D48 100%)' : '#E2E8F0',
+                          borderRadius: '8px 8px 4px 4px',
+                          position: 'relative',
+                          transition: 'all 0.3s ease',
+                          cursor: 'pointer',
+                          boxShadow: b.active ? '0 8px 20px -4px rgba(200, 16, 46, 0.35)' : 'none',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-evenly',
+                          padding: '2px 0',
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.transform = 'scaleY(1.04)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; }}
+                      >
+                        {/* Segment dividing lines */}
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <div key={s} style={{ width: '100%', height: 1.5, background: '#FFFFFF', opacity: 0.4 }} />
+                        ))}
+                      </div>
+                      {/* X-Axis Label cleanly positioned above the bottom dotted line without truncation */}
+                      <span style={{ fontSize: 12.5, fontWeight: 800, color: b.active ? 'var(--af-red)' : '#475569', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        {b.label}
+                      </span>
                     </div>
-                    {/* X-Axis Label cleanly positioned above the bottom dotted line without truncation */}
-                    <span style={{ fontSize: 12.5, fontWeight: 800, color: b.active ? 'var(--af-red)' : '#475569', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                      {b.label}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
+
 
         {/* CARD 2: AVERAGE ORDER VALUE (AOV) & LOYALTY CURVE */}
         <div className="analytics-card">
@@ -197,61 +200,64 @@ export function CustomersView() {
           </div>
 
           {/* AREA WAVE CHART DISPLAY */}
-          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 220, paddingTop: 10 }}>
-            {/* Y-AXIS LABELS */}
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 28, paddingRight: 4 }}>
-              <span>30%</span>
-              <span>25%</span>
-              <span>20%</span>
-              <span>15%</span>
-              <span>10%</span>
-              <span>5%</span>
-              <span>0%</span>
-            </div>
-
-            {/* SVG SMOOTH WAVE GRAPH WITH LABELS ABOVE DOTTED LINE */}
-            <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '2px dotted #94A3B8', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6 }}>
-              
-              {/* CALLOUT BADGE ABOVE FAMILY POINT */}
-              <div style={{ position: 'absolute', top: 8, right: '22%', background: '#FEF2F2', border: '1.5px solid var(--af-red)', borderRadius: 12, padding: '6px 12px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center' }}>
-                <div style={{ fontSize: 11, fontWeight: 900, color: 'var(--af-red)' }}>AOV</div>
-                <div style={{ fontSize: 14.5, fontWeight: 900, color: '#0F172A' }}>Rs 15,400</div>
-                <div style={{ fontSize: 10, color: '#64748B', fontWeight: 700 }}>Family Shoppers</div>
+          <div className="analytics-scroll-container">
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 155, paddingTop: 45, minWidth: 480 }}>
+              {/* Y-AXIS LABELS */}
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 16, paddingRight: 4 }}>
+                <span>30%</span>
+                <span>25%</span>
+                <span>20%</span>
+                <span>15%</span>
+                <span>10%</span>
+                <span>5%</span>
+                <span>0%</span>
               </div>
 
-              <svg width="100%" height="150" viewBox="0 0 500 150" style={{ overflow: 'visible' }}>
-                <defs>
-                  <linearGradient id="afAovGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--af-red)" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="var(--af-red)" stopOpacity="0.01" />
-                  </linearGradient>
-                </defs>
+              {/* SVG SMOOTH WAVE GRAPH WITH LABELS ABOVE DOTTED LINE */}
+              <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '2px dotted #94A3B8', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6 }}>
                 
-                {/* Smooth wave fill area */}
-                <path d="M 10,130 Q 80,130 140,75 T 270,100 T 380,20 T 480,110 L 480,150 L 10,150 Z" fill="url(#afAovGrad)" />
-                
-                {/* Stroke curve */}
-                <path d="M 10,130 Q 80,130 140,75 T 270,100 T 380,20 T 480,110" fill="none" stroke="var(--af-red)" strokeWidth="3.5" strokeLinecap="round" />
+                {/* CALLOUT BADGE ABOVE FAMILY POINT */}
+                <div style={{ position: 'absolute', top: 10, right: '22%', background: '#FEF2F2', border: '1.5px solid var(--af-red)', borderRadius: 12, padding: '4px 10px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center' }}>
+                  <div style={{ fontSize: 10, fontWeight: 900, color: 'var(--af-red)' }}>AOV</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 900, color: '#0F172A' }}>Rs 15,400</div>
+                  <div style={{ fontSize: 9.5, color: '#64748B', fontWeight: 700 }}>Family Shoppers</div>
+                </div>
 
-                {/* Highlight dot on Family peak */}
-                <circle cx="380" cy="20" r="6" fill="#FFFFFF" stroke="var(--af-red)" strokeWidth="3" />
-                <line x1="380" y1="26" x2="380" y2="150" stroke="var(--af-red)" strokeWidth="1.5" strokeDasharray="3 3" />
-              </svg>
+                <svg width="100%" height="80" viewBox="0 0 500 80" style={{ overflow: 'visible' }}>
+                  <defs>
+                    <linearGradient id="afAovGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--af-red)" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="var(--af-red)" stopOpacity="0.01" />
+                    </linearGradient>
+                  </defs>
+                  
+                  {/* Smooth wave fill area */}
+                  <path d="M 10,69 Q 80,69 140,40 T 270,53 T 380,11 T 480,58 L 480,80 L 10,80 Z" fill="url(#afAovGrad)" />
+                  
+                  {/* Stroke curve */}
+                  <path d="M 10,69 Q 80,69 140,40 T 270,53 T 380,11 T 480,58" fill="none" stroke="var(--af-red)" strokeWidth="3.5" strokeLinecap="round" />
 
-              {/* X-AXIS CATEGORY LABELS POSITIONED ABOVE DOTTED LINE */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#475569', padding: '0 8px', zIndex: 2 }}>
-                <span>VIP</span>
-                <span>Return</span>
-                <span>Deal</span>
-                <span>One-Time</span>
-                <span>Subs</span>
-                <span style={{ color: 'var(--af-red)', fontWeight: 900 }}>Family</span>
-                <span>Bulk</span>
-                <span>Loyalty</span>
+                  {/* Highlight dot on Family peak */}
+                  <circle cx="380" cy="11" r="6" fill="#FFFFFF" stroke="var(--af-red)" strokeWidth="3" />
+                  <line x1="380" y1="17" x2="380" y2="80" stroke="var(--af-red)" strokeWidth="1.5" strokeDasharray="3 3" />
+                </svg>
+
+                {/* X-AXIS CATEGORY LABELS POSITIONED ABOVE DOTTED LINE */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#475569', padding: '0 8px', zIndex: 2 }}>
+                  <span>VIP</span>
+                  <span>Return</span>
+                  <span>Deal</span>
+                  <span>One-Time</span>
+                  <span>Subs</span>
+                  <span style={{ color: 'var(--af-red)', fontWeight: 900 }}>Family</span>
+                  <span>Bulk</span>
+                  <span>Loyalty</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
+
       </div>
 
       {/* BOTTOM SECTION: MASTER CUSTOMERS LIST & DETAILS CARD */}
@@ -336,20 +342,6 @@ export function CustomersView() {
                         {displayId}
                       </div>
                     </div>
-                  </div>
-
-                  {/* COL 2: PHONE NUMBER */}
-                  <div className="customer-data-col" style={{ minWidth: 140 }}>
-                    <span className="customer-data-label">Phone Number</span>
-                    <span className="customer-data-value">{c.phone || '+92 300 0000000'}</span>
-                  </div>
-
-                  {/* COL 3: EMAIL ID */}
-                  <div className="customer-data-col" style={{ minWidth: 180, overflow: 'hidden' }}>
-                    <span className="customer-data-label">Email Id</span>
-                    <span className="customer-data-value" style={{ fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
-                      {c.email || 'None Registered'}
-                    </span>
                   </div>
 
                   {/* COL 4: TOTAL PURCHASE & LOYALTY */}

@@ -15,12 +15,13 @@ import { ReceiptModal } from './ReceiptModal';
 import { Button } from '../common/Button';
 import { 
   ArrowLeft, Check, ShieldCheck, AlertCircle, CreditCard, User, 
-  Star, Receipt, QrCode, Split, Lock, Sparkles 
+  Star, Receipt, QrCode, Split, Lock, Sparkles, Banknote
 } from 'lucide-react';
 
 export function PaymentView() {
-  const { lines, customer, clearCart } = useCartStore();
+  const { lines, customer, fulfillment, paymentOnDelivery, clearCart } = useCartStore();
   const { subtotal, discountAmount, totalTax, grandTotal, itemCount } = useCartTotals();
+  const { adjustStock, updateCustomerLoyalty, addOrder } = useCatalogStore();
   const { adjustStock, updateCustomerLoyalty, fetchCustomers } = useCatalogStore();
   const { enqueueFbrInvoice } = useNetworkStore();
   const { addCashSale, fetchDrawerSession } = useDrawerStore();
@@ -59,7 +60,8 @@ export function PaymentView() {
   };
 
   const processSale = (overrideTenders = null) => {
-    if (mode === 'cash' && Number(tendered) < grandTotal) {
+    // COD orders don't require cash tendering at POS — payment happens at doorstep
+    if (!paymentOnDelivery && mode === 'cash' && Number(tendered) < grandTotal) {
       error(`Cash tendered (${fmt2(tendered)}) is less than invoice grand total (${fmt2(grandTotal)})`);
       return;
     }
@@ -84,6 +86,7 @@ export function PaymentView() {
       }
 
       // 4. Generate invoice transaction object
+      const tenders = overrideTenders || (mode === 'cash' ? ['Cash'] : mode === 'card' ? ['EMV Credit Card'] : mode === 'qr' ? ['JazzCash / Raast QR'] : [mode.toUpperCase()]);
       const txData = {
         inv: uid('AF-INV'),
         ts: Date.now(),
@@ -97,9 +100,30 @@ export function PaymentView() {
         discountAmount,
         tax: totalTax,
         total: grandTotal,
-        tenders: overrideTenders || (mode === 'cash' ? ['Cash'] : mode === 'card' ? ['EMV Credit Card'] : mode === 'qr' ? ['JazzCash / Raast QR'] : [mode.toUpperCase()]),
+        tenders,
         tendered: mode === 'cash' ? Number(tendered) : grandTotal,
+        fulfillment,
+        paymentOnDelivery,
       };
+
+      // 4b. Push completed order to Orders View (channel + payment method)
+      const paymentMethod = paymentOnDelivery
+        ? 'Cash on Delivery (COD)'
+        : tenders[0] || 'Cash';
+      const newOrder = {
+        id: txData.inv,
+        channel: fulfillment,          // 'delivery' | 'pickup' | 'collect'
+        paymentMethod,
+        customer: customer?.name || 'Walk-in Customer',
+        phone: customer?.phone || '',
+        address: customer?.address || '',
+        branch: branch?.id || 'BR-VAL',
+        status: fulfillment === 'delivery' ? 'placed' : 'ready',
+        items: lines.map((l) => ({ name: l.name, qty: l.qty, variant: l.variant || undefined })),
+        total: grandTotal,
+        placedAt: Date.now(),
+      };
+      addOrder(newOrder);
 
       // 5. Transmit to FBR online IRIS or offline storage vault (FR10, FR12, FR14)
       const fiscalTx = enqueueFbrInvoice(txData);
@@ -161,7 +185,7 @@ export function PaymentView() {
       <div className="orders-analytics-grid">
         
         {/* CARD 1: CUSTOMER CRM & LOYALTY VALUE TELEMETRY */}
-        <div className="analytics-card" style={{ background: '#FFFFFF', borderRadius: 24, padding: 24, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}>
+        <div className="analytics-card" style={{ background: '#FFFFFF', borderRadius: 20, padding: 16, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ width: 46, height: 46, borderRadius: 14, background: '#FFFBEB', color: '#D97706', border: '1.5px solid #FDE68A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -224,7 +248,7 @@ export function PaymentView() {
         </div>
 
         {/* CARD 2: FBR TIER-1 FISCAL & REGISTER AUDIT TELEMETRY */}
-        <div className="analytics-card" style={{ background: '#FFFFFF', borderRadius: 24, padding: 24, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}>
+        <div className="analytics-card" style={{ background: '#FFFFFF', borderRadius: 20, padding: 16, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ width: 46, height: 46, borderRadius: 14, background: '#F0FDF4', color: '#16A34A', border: '1.5px solid #BBF7D0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -353,95 +377,125 @@ export function PaymentView() {
             </p>
           </div>
 
-          <PaymentModes selected={mode} onChange={handleModeChange} />
-
-          {/* CONDITIONAL SETTLEMENT PANELS */}
-          {mode === 'cash' && (
-            <CashInput total={grandTotal} tendered={tendered} onChange={(val) => setTendered(val)} />
-          )}
-
-          {mode === 'card' && (
-            <div style={{ background: '#EFF6FF', color: '#1E40AF', padding: 28, borderRadius: 20, border: '2px solid #93C5FD', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 16px rgba(37, 99, 235, 0.15)' }}>
-                <CreditCard size={32} style={{ color: '#2563EB' }} />
+          {/* PAYMENT MODES — locked to COD banner when paymentOnDelivery is ON */}
+          {paymentOnDelivery ? (
+            <div style={{
+              background: '#F0FDF4', border: '2px solid #22C55E', borderRadius: 20,
+              padding: '20px 22px', display: 'flex', alignItems: 'center', gap: 16,
+            }}>
+              <div style={{
+                width: 52, height: 52, borderRadius: 14,
+                background: '#16A34A', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0, boxShadow: '0 4px 14px rgba(22,163,74,0.3)',
+              }}>
+                <Banknote size={26} strokeWidth={2} color="#FFFFFF" />
               </div>
-              <div>
-                <div style={{ fontWeight: 900, fontSize: 18, color: '#1E40AF' }}>EMV Contactless POS Terminal Active</div>
-                <div style={{ fontSize: 13.5, marginTop: 6, color: '#3B82F6', fontWeight: 600, maxWidth: 360 }}>
-                  Please instruct customer to insert, swipe, or tap their Visa / Mastercard debit or credit card on the payment terminal.
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 16, fontWeight: 900, color: '#15803D' }}>Cash on Delivery (COD)</div>
+                <div style={{ fontSize: 12.5, color: '#16A34A', fontWeight: 600, marginTop: 3 }}>
+                  Payment will be collected from customer at doorstep. No POS tender required.
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#DBEAFE', padding: '6px 16px', borderRadius: 99, fontSize: 12, fontWeight: 800, color: '#1D4ED8', marginTop: 4 }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#2563EB' }} />
-                Awaiting Terminal Response...
+              <div style={{
+                background: '#DCFCE7', color: '#15803D', fontSize: 11, fontWeight: 900,
+                padding: '5px 12px', borderRadius: 99, border: '1.5px solid #86EFAC', whiteSpace: 'nowrap',
+              }}>
+                LOCKED · COD
               </div>
             </div>
-          )}
+          ) : (
+            <>
+              <PaymentModes selected={mode} onChange={handleModeChange} />
 
-          {mode === 'qr' && (
-            <div style={{ background: '#F0F9FF', color: '#0369A1', padding: 28, borderRadius: 20, border: '2px solid #7DD3FC', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 72, height: 72, borderRadius: 16, background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #BAE6FD', boxShadow: '0 4px 16px rgba(2, 132, 199, 0.12)' }}>
-                <QrCode size={44} style={{ color: '#0284C7' }} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 900, fontSize: 18, color: '#0369A1' }}>Raast / EasyPaisa / JazzCash QR Scan</div>
-                <div style={{ fontSize: 13.5, marginTop: 6, color: '#0284C7', fontWeight: 600, maxWidth: 380 }}>
-                  Customer scans this POS dynamic barcode from their banking mobile app or digital wallet to instantly transfer funds.
+              {/* CONDITIONAL SETTLEMENT PANELS */}
+              {mode === 'cash' && (
+                <CashInput total={grandTotal} tendered={tendered} onChange={(val) => setTendered(val)} />
+              )}
+
+              {mode === 'card' && (
+                <div style={{ background: '#EFF6FF', color: '#1E40AF', padding: 28, borderRadius: 20, border: '2px solid #93C5FD', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 16px rgba(37, 99, 235, 0.15)' }}>
+                    <CreditCard size={32} style={{ color: '#2563EB' }} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 900, fontSize: 18, color: '#1E40AF' }}>EMV Contactless POS Terminal Active</div>
+                    <div style={{ fontSize: 13.5, marginTop: 6, color: '#3B82F6', fontWeight: 600, maxWidth: 360 }}>
+                      Please instruct customer to insert, swipe, or tap their Visa / Mastercard debit or credit card on the payment terminal.
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#DBEAFE', padding: '6px 16px', borderRadius: 99, fontSize: 12, fontWeight: 800, color: '#1D4ED8', marginTop: 4 }}>
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#2563EB' }} />
+                    Awaiting Terminal Response...
+                  </div>
                 </div>
-              </div>
-              <span style={{ fontSize: 12, fontWeight: 800, background: '#E0F2FE', padding: '6px 16px', borderRadius: 99, color: '#0369A1' }}>
-                ⚡ Instant Zero-Fee Raast Settlement
-              </span>
-            </div>
-          )}
+              )}
 
-          {mode === 'loyalty' && (
-            <div style={{ background: '#FFFBEB', color: '#B45309', padding: 26, borderRadius: 20, border: '2px solid #FDE68A', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 16px rgba(217, 119, 6, 0.15)' }}>
-                <Star size={32} style={{ color: '#D97706' }} fill="#D97706" />
-              </div>
-              <div>
-                <div style={{ fontWeight: 900, fontSize: 18, color: '#92400E' }}>VIP Reward Points Redemption</div>
-                <div style={{ fontSize: 13.5, marginTop: 4, color: '#B45309', fontWeight: 600 }}>
-                  Available points balance: <strong>{customer?.points || 420} Pts</strong> (Worth Rs {customer?.points || 420})
+              {mode === 'qr' && (
+                <div style={{ background: '#F0F9FF', color: '#0369A1', padding: 28, borderRadius: 20, border: '2px solid #7DD3FC', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 72, height: 72, borderRadius: 16, background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #BAE6FD', boxShadow: '0 4px 16px rgba(2, 132, 199, 0.12)' }}>
+                    <QrCode size={44} style={{ color: '#0284C7' }} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 900, fontSize: 18, color: '#0369A1' }}>Raast / EasyPaisa / JazzCash QR Scan</div>
+                    <div style={{ fontSize: 13.5, marginTop: 6, color: '#0284C7', fontWeight: 600, maxWidth: 380 }}>
+                      Customer scans this POS dynamic barcode from their banking mobile app or digital wallet to instantly transfer funds.
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 12, fontWeight: 800, background: '#E0F2FE', padding: '6px 16px', borderRadius: 99, color: '#0369A1' }}>
+                    Instant Zero-Fee Raast Settlement
+                  </span>
                 </div>
-              </div>
-              <Button variant="outline" style={{ background: '#FFFFFF', borderColor: '#F59E0B', color: '#D97706', fontWeight: 800, borderRadius: 99 }}>
-                Apply Points to Invoice Discount
-              </Button>
-            </div>
-          )}
+              )}
 
-          {mode === 'gift' && (
-            <div style={{ background: '#FAF5FF', color: '#6B21A8', padding: 26, borderRadius: 20, border: '2px solid #E9D5FF', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div style={{ fontWeight: 900, fontSize: 17, color: '#581C87', textAlign: 'center' }}>Al-Fatah e-Gift Card Voucher Redemption</div>
-              <div>
-                <label style={{ fontSize: 12.5, fontWeight: 800, color: '#6B21A8', marginBottom: 6, display: 'block' }}>Enter 12-Digit Voucher Serial Code:</label>
-                <div style={{ display: 'flex', gap: 10 }}>
-                  <input type="text" placeholder="ALF-GIFT-XXXX-YYYY" className="mono" style={{ flex: 1, height: 50, borderRadius: 12, border: '2px solid #C084FC', padding: '0 16px', fontWeight: 800, fontSize: 16, outline: 'none' }} />
-                  <Button style={{ background: '#9333EA', color: '#FFFFFF', fontWeight: 800, padding: '0 22px', borderRadius: 12, height: 50 }}>
-                    Verify &amp; Redeem
+              {mode === 'loyalty' && (
+                <div style={{ background: '#FFFBEB', color: '#B45309', padding: 26, borderRadius: 20, border: '2px solid #FDE68A', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 16px rgba(217, 119, 6, 0.15)' }}>
+                    <Star size={32} style={{ color: '#D97706' }} fill="#D97706" />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 900, fontSize: 18, color: '#92400E' }}>VIP Reward Points Redemption</div>
+                    <div style={{ fontSize: 13.5, marginTop: 4, color: '#B45309', fontWeight: 600 }}>
+                      Available points balance: <strong>{customer?.points || 420} Pts</strong> (Worth Rs {customer?.points || 420})
+                    </div>
+                  </div>
+                  <Button variant="outline" style={{ background: '#FFFFFF', borderColor: '#F59E0B', color: '#D97706', fontWeight: 800, borderRadius: 99 }}>
+                    Apply Points to Invoice Discount
                   </Button>
                 </div>
-              </div>
-            </div>
-          )}
+              )}
 
-          {mode === 'split' && (
-            <div style={{ background: '#FFF1F2', color: '#9F1239', padding: 26, borderRadius: 20, border: '2px solid #FDA4AF', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 16px rgba(225, 29, 72, 0.15)' }}>
-                <Split size={32} style={{ color: '#E11D48' }} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 900, fontSize: 18, color: '#881337' }}>Multi-Tender Split Billing</div>
-                <div style={{ fontSize: 13.5, marginTop: 4, color: '#9F1239', fontWeight: 600 }}>
-                  Divide total due across Cash, Debit Card, Raast, and Loyalty Points.
+              {mode === 'gift' && (
+                <div style={{ background: '#FAF5FF', color: '#6B21A8', padding: 26, borderRadius: 20, border: '2px solid #E9D5FF', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <div style={{ fontWeight: 900, fontSize: 17, color: '#581C87', textAlign: 'center' }}>Al-Fatah e-Gift Card Voucher Redemption</div>
+                  <div>
+                    <label style={{ fontSize: 12.5, fontWeight: 800, color: '#6B21A8', marginBottom: 6, display: 'block' }}>Enter 12-Digit Voucher Serial Code:</label>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                      <input type="text" placeholder="ALF-GIFT-XXXX-YYYY" className="mono" style={{ flex: 1, height: 50, borderRadius: 12, border: '2px solid #C084FC', padding: '0 16px', fontWeight: 800, fontSize: 16, outline: 'none' }} />
+                      <Button style={{ background: '#9333EA', color: '#FFFFFF', fontWeight: 800, padding: '0 22px', borderRadius: 12, height: 50 }}>
+                        Verify &amp; Redeem
+                      </Button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <Button onClick={() => setShowSplit(true)} style={{ background: '#E11D48', color: '#FFFFFF', fontWeight: 800, padding: '12px 24px', borderRadius: 99 }}>
-                Configure Split Amounts Now
-              </Button>
-            </div>
+              )}
+
+              {mode === 'split' && (
+                <div style={{ background: '#FFF1F2', color: '#9F1239', padding: 26, borderRadius: 20, border: '2px solid #FDA4AF', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 16px rgba(225, 29, 72, 0.15)' }}>
+                    <Split size={32} style={{ color: '#E11D48' }} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 900, fontSize: 18, color: '#881337' }}>Multi-Tender Split Billing</div>
+                    <div style={{ fontSize: 13.5, marginTop: 4, color: '#9F1239', fontWeight: 600 }}>
+                      Divide total due across Cash, Debit Card, Raast, and Loyalty Points.
+                    </div>
+                  </div>
+                  <Button onClick={() => setShowSplit(true)} style={{ background: '#E11D48', color: '#FFFFFF', fontWeight: 800, padding: '12px 24px', borderRadius: 99 }}>
+                    Configure Split Amounts Now
+                  </Button>
+                </div>
+              )}
+            </>
           )}
 
           <div style={{ marginTop: 'auto', paddingTop: 10 }}>
@@ -451,14 +505,14 @@ export function PaymentView() {
               block
               icon={Check}
               onClick={() => processSale()}
-              disabled={processing || (mode === 'cash' && Number(tendered) < grandTotal)}
+              disabled={processing || (!paymentOnDelivery && mode === 'cash' && Number(tendered) < grandTotal)}
               style={{ 
                 height: 62, 
                 fontSize: 18.5, 
                 fontWeight: 900, 
                 borderRadius: 99, 
-                background: (processing || (mode === 'cash' && Number(tendered) < grandTotal)) ? '#94A3B8' : 'var(--af-red)', 
-                boxShadow: (processing || (mode === 'cash' && Number(tendered) < grandTotal)) ? 'none' : '0 10px 28px -4px rgba(200, 16, 46, 0.4)' 
+                background: (processing || (!paymentOnDelivery && mode === 'cash' && Number(tendered) < grandTotal)) ? '#94A3B8' : 'var(--af-red)', 
+                boxShadow: (processing || (!paymentOnDelivery && mode === 'cash' && Number(tendered) < grandTotal)) ? 'none' : '0 10px 28px -4px rgba(200, 16, 46, 0.4)' 
               }}
             >
               {processing ? 'Communicating with FBR IRIS...' : `Complete Sale & Print Receipt · ${fmt(grandTotal)}`}

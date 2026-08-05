@@ -125,6 +125,7 @@ export function ScanBar({ onSelectProduct }) {
   const mobileCompanionUrl = `${window.location.protocol}//${window.location.host}/mobile-scanner/${pairingRoomId}`;
 
   return (
+    <div className="scanbar-container">
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexShrink: 0 }}>
       
       {/* WIDE ROUNDED SEARCH BAR */}
@@ -133,13 +134,15 @@ export function ScanBar({ onSelectProduct }) {
         <input
           type="text"
           style={{ border: 'none', background: 'transparent', width: '100%', fontSize: 15, fontWeight: 600, color: '#0F172A', outline: 'none' }}
-          placeholder="Search here by product name, PLU code, barcode, or SKU..."
+          placeholder="Search products..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={handleKeyDown}
         />
       </div>
 
+      {/* QUICK SIMULATED SCAN / WEIGH PILLES IN RED & GOLD */}
+      <div className="scanbar-buttons">
       {/* ENTERPRISE OPTICAL SCANNER DECK */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
         
@@ -156,6 +159,9 @@ export function ScanBar({ onSelectProduct }) {
           onMouseOver={(e) => e.currentTarget.style.background = 'var(--af-red-dark)'}
           onMouseOut={(e) => e.currentTarget.style.background = 'var(--af-red)'}
         >
+          <Barcode size={19} />
+          <span className="btn-label-desktop">Scan Barcode (Olpers)</span>
+          <span className="btn-label-mobile">Scan</span>
           <Barcode size={20} />
           <span>Scan Barcode</span>
         </button>
@@ -187,6 +193,12 @@ export function ScanBar({ onSelectProduct }) {
           title="Simulate entering weighable produce PLU (Bananas PLU-4011)"
         >
           <Scale size={18} style={{ color: 'var(--af-gold)' }} />
+          <span className="btn-label-desktop">Weigh Produce (PLU 4011)</span>
+          <span className="btn-label-mobile">Weigh</span>
+        </button>
+      </div>
+
+
           <span>Weigh (PLU 4011)</span>
         </button>
       </div>

@@ -485,13 +485,12 @@ export function AdminView() {
             <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0 }}>
               System Governance &amp; Store Administration Tower
             </h2>
-            <p className="muted" style={{ fontSize: 13.5, margin: 0, fontWeight: 600 }}>
-              Configure marketing discount campaigns, enforce RBAC staff roster security, perform hardware interface diagnostics, and inspect FBR SRO 288 audits
-            </p>
           </div>
+
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div className="admin-header-controls" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#DCFCE7', padding: '7px 14px', borderRadius: 99, border: '1px solid #BBF7D0' }}>
             <div className="diag-status-pulse" />
             <span style={{ fontSize: 12, fontWeight: 800, color: '#16A34A' }}>ALL PERIPHERALS ONLINE</span>
