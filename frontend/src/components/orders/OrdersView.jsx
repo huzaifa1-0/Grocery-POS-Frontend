@@ -15,8 +15,8 @@ import {
 } from 'lucide-react';
 
 export function OrdersView() {
-  const { orders, updateOrderStatus, fetchOrders } = useCatalogStore();
-  const { employees } = useAdminStore();
+  const { orders = [], updateOrderStatus, fetchOrders } = useCatalogStore();
+  const { rbacUsers: employees = [] } = useAdminStore();
   const { success, info } = useToast();
 
   const [filter, setFilter] = useState('all');
@@ -35,7 +35,7 @@ export function OrdersView() {
   const getMinsAgo = (ts) => Math.floor((Date.now() - ts) / 60000);
 
   // Filter orders by channel tab and search input
-  const filteredOrders = orders.filter((o) => {
+  const filteredOrders = (orders || []).filter((o) => {
     // Tab filter
     if (filter === 'delivery' && o.channel !== 'delivery') return false;
     if (filter === 'pickup' && o.channel !== 'pickup') return false;
@@ -83,7 +83,7 @@ export function OrdersView() {
   };
 
   // Dynamic Rider Roster derived from active store personnel in SQLite DB
-  const filteredRiders = employees.filter(e => e.role === 'Online/Delivery Fulfillment Staff' || e.role === 'Department Supervisor' || e.role === 'Cashier');
+  const filteredRiders = (employees || []).filter(e => e.role === 'Online/Delivery Fulfillment Staff' || e.role === 'Department Supervisor' || e.role === 'Cashier');
   const riderRoster = filteredRiders.length > 0 ? filteredRiders.map((e, idx) => ({
     id: e.id,
     name: e.name,
@@ -98,7 +98,7 @@ export function OrdersView() {
   ];
 
   // Urgent SLA Alert items (uncompleted orders placed > 20 mins ago)
-  const urgentOrders = orders.filter(o => o.status !== 'completed' && getMinsAgo(o.placedAt) > 20);
+  const urgentOrders = (orders || []).filter(o => o.status !== 'completed' && getMinsAgo(o.placedAt) > 20);
 
   // Dynamic Stage Pipeline bars for Chart 1 based on dropdown selection
   const pipelineData = {

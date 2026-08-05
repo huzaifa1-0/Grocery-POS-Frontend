@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAdminStore } from '../../store/useAdminStore';
-import { getAuditLogs } from '../../utils/auditLogger';
+import { getAuditLogs, fetchServerAuditLogs } from '../../utils/auditLogger';
 import { useToast } from '../../hooks/useToast';
 import { DataTable } from '../common/DataTable';
 import { Badge } from '../common/Badge';
@@ -81,7 +81,7 @@ import {
 } from 'lucide-react';
 
 export function AdminView() {
-  const { promotions, rbacUsers, hardwareStatus, fbrSettings, togglePromotion, addPromotion, updateUserStatus, updateFbrSettings } = useAdminStore();
+  const { promotions, rbacUsers, hardwareStatus, fbrSettings, togglePromotion, addPromotion, updateUserStatus, updateFbrSettings, fetchAdminData } = useAdminStore();
   const { success, info } = useToast();
   const [tab, setTab] = useState('promos'); // 'promos' | 'rbac' | 'hardware' | 'audit'
   const [search, setSearch] = useState('');
@@ -115,6 +115,14 @@ export function AdminView() {
   const [diagStep, setDiagStep] = useState(0);
 
   const auditLogs = getAuditLogs();
+
+  // Automatically sync live SQLite admin state and audit trails on component mount or tab switch
+  useEffect(() => {
+    if (fetchAdminData) fetchAdminData();
+    if (tab === 'audit') {
+      fetchServerAuditLogs();
+    }
+  }, [tab, fetchAdminData]);
 
   // Reset filter when tab changes
   const handleTabChange = (nextTab) => {

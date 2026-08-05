@@ -5,6 +5,7 @@ import {
   apiRecordPayout,
   apiRecordDrop,
   apiCloseDrawer,
+  apiUpdateDenominations,
 } from '../services/api';
 
 export const useDrawerStore = create((set, get) => ({
@@ -31,6 +32,25 @@ export const useDrawerStore = create((set, get) => ({
     try {
       const session = await apiGetDrawerSession(branchId, register);
       if (session && session.id) {
+        const payouts = Array.isArray(session.payouts)
+          ? session.payouts.map(p => ({
+              id: p.id,
+              reason: p.reason,
+              amount: Number(p.amount || 0),
+              ts: new Date(p.timestamp || p.ts || Date.now()).getTime(),
+              authorizedBy: p.authorizedBy || 'Manager'
+            }))
+          : get().payouts;
+        const drops = Array.isArray(session.drops)
+          ? session.drops.map(d => ({
+              id: d.id,
+              amount: Number(d.amount || 0),
+              ts: new Date(d.timestamp || d.ts || Date.now()).getTime(),
+              authorizedBy: d.authorizedBy || 'Manager'
+            }))
+          : get().drops;
+        const totalPayouts = payouts.reduce((sum, p) => sum + p.amount, 0);
+
         set({
           sessionId: session.id,
           opened: session.opened !== undefined ? session.opened : true,
@@ -38,8 +58,11 @@ export const useDrawerStore = create((set, get) => ({
           expectedCash: Number(session.expectedCash || 5000),
           declaredCash: Number(session.declaredCash || 0),
           denominations: session.denominations || get().denominations,
+          payouts,
+          drops,
+          totalPayouts,
         });
-        console.log(`Synced live POS register cash drawer session (${session.id}) from SQLite backend.`);
+        console.log(`Synced live POS register cash drawer session (${session.id}) with historical transactions from SQLite backend.`);
       }
     } catch (err) {
       console.warn('Unable to sync live drawer session from backend:', err.message);
@@ -98,6 +121,11 @@ export const useDrawerStore = create((set, get) => ({
       total += mult * (Number(count) || 0);
     });
     set({ denominations: denoms, declaredCash: total });
+
+    // Persist denomination updates to server database
+    apiUpdateDenominations(denoms, 'BR-VAL', 1).catch((err) =>
+      console.warn('Failed to persist register denominations on server:', err.message)
+    );
   },
 
   closeDrawer: () => {

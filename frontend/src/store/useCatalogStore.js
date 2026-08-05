@@ -17,7 +17,8 @@ import {
   apiCreatePurchaseOrder,
   apiUpdatePOStatus,
   apiAdjustStock,
-  apiUpdateCustomerLoyalty
+  apiUpdateCustomerLoyalty,
+  apiUpdateCustomer
 } from '../services/api';
 
 export const useCatalogStore = create((set, get) => ({
@@ -94,9 +95,9 @@ export const useCatalogStore = create((set, get) => ({
     }
   },
 
-  addCustomer: (customerData) => {
+  addCustomer: async (customerData) => {
     const tempId = 'C-' + Math.floor(1000 + Math.random() * 9000);
-    const newCust = {
+    let newCust = {
       id: tempId,
       loyalty: 100, // Welcome bonus
       giftCards: [],
@@ -108,23 +109,35 @@ export const useCatalogStore = create((set, get) => ({
     set({ customers: [newCust, ...get().customers] });
     logAudit('NEW_CUSTOMER', `Created CRM record for ${newCust.name} (${newCust.phone})`);
 
-    // Asynchronously persist to backend SQLite database
-    apiCreateCustomer({
-      name: customerData.name,
-      phone: customerData.phone,
-      email: customerData.email,
-      tier: 'Silver',
-    })
-      .then((saved) => {
-        if (saved && saved.id) {
-          set({
-            customers: get().customers.map((c) => (c.id === tempId ? { ...c, ...saved, id: saved.id } : c)),
-          });
-        }
-      })
-      .catch((err) => console.warn('Could not sync customer to backend immediately:', err.message));
+    // Persist to backend SQLite database and synchronize real DB ID
+    try {
+      const saved = await apiCreateCustomer({
+        name: customerData.name,
+        phone: customerData.phone,
+        email: customerData.email,
+        tier: 'Silver',
+      });
+      if (saved && saved.id) {
+        newCust = { ...newCust, ...saved, id: saved.id };
+        set({
+          customers: get().customers.map((c) => (c.id === tempId ? newCust : c)),
+        });
+      }
+    } catch (err) {
+      console.warn('Could not sync customer to backend immediately:', err.message);
+    }
 
     return newCust;
+  },
+
+  updateCustomer: async (id, updatedData) => {
+    const next = get().customers.map((c) => (c.id === id ? { ...c, ...updatedData } : c));
+    set({ customers: next });
+    logAudit('CUSTOMER_UPDATE', `Updated CRM details for customer ID ${id}`);
+
+    apiUpdateCustomer(id, updatedData).catch((err) =>
+      console.warn(`Failed to persist customer update for ID ${id}:`, err.message)
+    );
   },
 
   updateCustomerLoyalty: (id, deltaPoints) => {

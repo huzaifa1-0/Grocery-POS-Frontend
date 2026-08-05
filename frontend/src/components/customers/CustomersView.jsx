@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useToast } from '../../hooks/useToast';
+import { apiGetCustomerHistory } from '../../services/api';
+import { logAudit } from '../../utils/auditLogger';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
@@ -21,6 +23,30 @@ export function CustomersView() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [liveHistory, setLiveHistory] = useState(null);
+
+  useEffect(() => {
+    if (selectedCustomer && selectedCustomer.id) {
+      setLiveHistory(null);
+      apiGetCustomerHistory(selectedCustomer.id)
+        .then((data) => {
+          if (Array.isArray(data) && data.length > 0) {
+            setLiveHistory(
+              data.map((inv) => ({
+                inv: inv.inv || inv.id,
+                warranty: new Date(new Date(inv.ts || Date.now()).setFullYear(new Date(inv.ts || Date.now()).getFullYear() + 1)).toLocaleDateString(),
+                items: inv.items ? inv.items.map((i) => `${i.qty || 1}x ${i.name || i.sku || 'Product'}`) : ['POS Items'],
+                date: new Date(inv.ts || Date.now()).toLocaleDateString(),
+                total: inv.total || 0,
+              }))
+            );
+          }
+        })
+        .catch((err) => console.warn('Could not load live history from database:', err.message));
+    } else {
+      setLiveHistory(null);
+    }
+  }, [selectedCustomer]);
 
   const filtered = customers.filter(
     (c) =>
@@ -30,10 +56,10 @@ export function CustomersView() {
       (c.id && c.id.toLowerCase().includes(search.toLowerCase()))
   );
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) return;
-    const newC = addCustomer({ name: name.trim(), phone: phone.trim(), email: email.trim() });
+    const newC = await addCustomer({ name: name.trim(), phone: phone.trim(), email: email.trim() });
     success(`Registered new loyalty customer CRM record: ${newC.name}`);
     setShowAddModal(false);
     setName('');
@@ -43,6 +69,7 @@ export function CustomersView() {
 
   const handleSendOffer = (e, customer) => {
     e.stopPropagation();
+    logAudit('PROMO_DISPATCH', `Promotional voucher & discount offer dispatched to ${customer.name} (${customer.phone || 'No Phone'})`);
     success(`Promotional offer & discount voucher dispatched to ${customer.name} via SMS/Email!`);
   };
 
@@ -430,16 +457,16 @@ export function CustomersView() {
             <h4 style={{ margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#0F172A' }}>
               <ShieldCheck size={18} style={{ color: '#0EA5E9' }} /> Serialized Electronics &amp; Warranty Log (FR4, FR9)
             </h4>
-            {selectedCustomer?.history && selectedCustomer.history.length > 0 ? (
+            {(liveHistory || selectedCustomer?.history) && (liveHistory || selectedCustomer?.history).length > 0 ? (
               <div className="vstack gap-10">
-                {selectedCustomer.history.map((h, idx) => (
+                {(liveHistory || selectedCustomer.history).map((h, idx) => (
                   <div key={idx} className="card card-pad" style={{ padding: '14px 18px', borderRadius: 16, background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderLeft: '6px solid #0EA5E9' }}>
                     <div className="hstack flex-between">
                       <span style={{ fontWeight: 900, fontSize: 15, color: '#0F172A' }}>Invoice Ref: {h.inv}</span>
                       <span style={{ padding: '4px 10px', borderRadius: 99, background: '#D1FAE5', color: '#065F46', fontSize: 12, fontWeight: 800 }}>Official Warranty Active until {h.warranty}</span>
                     </div>
                     <div style={{ fontSize: 13.5, color: '#475569', marginTop: 6, fontWeight: 600 }}>
-                      Purchased Items: <b style={{ color: '#0F172A' }}>{h.items.join(', ')}</b> on {h.date} (Total: {fmt(h.total)})
+                      Purchased Items: <b style={{ color: '#0F172A' }}>{Array.isArray(h.items) ? h.items.join(', ') : h.items}</b> on {h.date} (Total: {fmt(h.total)})
                     </div>
                   </div>
                 ))}

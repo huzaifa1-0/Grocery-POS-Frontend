@@ -97,6 +97,16 @@ export const apiCreateCustomer = (customerData) =>
     body: JSON.stringify(customerData),
   });
 
+export const apiGetCustomerById = (id) => request(`/customers/${encodeURIComponent(id)}`);
+
+export const apiGetCustomerHistory = (id) => request(`/customers/${encodeURIComponent(id)}/history`);
+
+export const apiUpdateCustomer = (id, customerData) =>
+  request(`/customers/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(customerData),
+  });
+
 export const apiUpdateCustomerLoyalty = (id, deltaPoints) =>
   request(`/customers/${encodeURIComponent(id)}/loyalty`, {
     method: 'PATCH',
@@ -258,6 +268,12 @@ export const apiRecordDrop = (sessionId, amount, authorizedBy) =>
     body: JSON.stringify({ sessionId, amount, authorizedBy }),
   });
 
+export const apiUpdateDenominations = (denominations, branchId = 'BR-VAL', register = 1) =>
+  request('/drawer/denominations', {
+    method: 'PATCH',
+    body: JSON.stringify({ denominations, branchId, register }),
+  });
+
 export const apiCloseDrawer = (sessionId, declaredCash) =>
   request('/drawer/close', {
     method: 'POST',
@@ -281,4 +297,22 @@ export const apiCreateAuditLog = (action, message, employee = 'System') =>
     method: 'POST',
     body: JSON.stringify({ action, message, employee }),
   });
+
+// ---------------------------------------------------------------------------
+// 11. ENTERPRISE ANALYTICS & REPORTS
+// ---------------------------------------------------------------------------
+
+export const apiGetSalesSummary = (branchId = '', startDate = '', endDate = '') => {
+  const params = new URLSearchParams();
+  if (branchId) params.append('branchId', branchId);
+  if (startDate) params.append('startDate', startDate);
+  if (endDate) params.append('endDate', endDate);
+  const query = params.toString() ? `?${params.toString()}` : '';
+  return request(`/reports/sales-summary${query}`);
+};
+
+export const apiGetDepartmentSales = (branchId = '') => {
+  const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : '';
+  return request(`/reports/department-sales${query}`);
+};
 
