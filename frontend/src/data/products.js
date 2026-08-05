@@ -1,121 +1,147 @@
 export const DEPARTMENTS = [
-  // { id: 'fresh', en: 'Fresh & Grocery', ur: '\u062a\u0627\u0632\u06c1 \u0627\u0648\u0631 \u06af\u0631\u0648\u0633\u0631\u06cc', icon: '\u{1F96C}' },
-  { id: 'nonfood', en: 'Grocery Non-Food', ur: '\u06af\u0631\u0648\u0633\u0631\u06cc \u063a\u06cc\u0631 \u062e\u0648\u0631\u0627\u06a9', icon: '\u{1F9FC}' },
-  { id: 'baby', en: 'Baby & Maternity', ur: '\u0628\u06d2\u0628\u06cc \u06a9\u06cc\u0626\u0631', icon: '\u{1F37C}' },
-  // { id: 'pet', en: 'Pet Care', ur: '\u067e\u0627\u0644\u062a\u0648 \u062c\u0627\u0646\u0648\u0631', icon: '\u{1F43E}' },
-  { id: 'beauty', en: 'Beauty & Personal', ur: '\u062e\u0648\u0628\u0635\u0648\u0631\u062a\u06cc \u062f\u06cc\u06a9\u06be \u0628\u06be\u0627\u0644', icon: '\u{1F484}' },
-  { id: 'pharmacy', en: 'Pharmacy & Medicine', ur: '\u0641\u0627\u0631\u0645\u06cc\u0633\u06cc \u0627\u0648\u0631 \u062f\u0648\u0627\u0626\u06cc\u0627\u062a', icon: '\u{1F48A}' },
-  // { id: 'apparel', en: 'Apparel', ur: '\u0644\u0628\u0627\u0633', icon: '\u{1F457}' },
-  // { id: 'electronics', en: 'Electronics', ur: '\u0627\u06cc\u0644\u06cc\u06a9\u0679\u0631\u0627\u0646\u06a9\u0633', icon: '\u{1F4F1}' },
-  // { id: 'home', en: 'Home & Living', ur: '\u06af\u06be\u0631\u06cc\u0644\u0648 \u0633\u0627\u0645\u0627\u0646', icon: '\u{1F6CB}\u{FE0F}' },
-  { id: 'toys', en: 'Toys & More', ur: '\u06a9\u06be\u0644\u0648\u0646\u06d2', icon: '\u{1F9F8}' },
+  { id: 'bread', en: 'Bread & Bakery', ur: 'بریڈ اور بیکری', icon: '🍞' },
+  { id: 'eggs', en: 'Eggs & Poultry', ur: 'انڈے اور پولٹری', icon: '🥚' },
+  { id: 'cold_drinks', en: 'Cold Drinks & Beverages', ur: 'کولڈ ڈرنکس اور مشروبات', icon: '🥤' },
+  { id: 'juices', en: 'Juices & Nectars', ur: 'جوس اور نیکٹر', icon: '🧃' },
+  { id: 'yogurt', en: 'Yogurt & Dairy', ur: 'دہی اور ڈیری', icon: '🥛' },
+  { id: 'chocolates', en: 'Chocolates & Sweets', ur: 'چاکلیٹس اور مٹھاس', icon: '🍫' },
+  { id: 'pharmacy', en: 'Pharmacy & Medicine', ur: 'فارمیسی اور دوائيات', icon: '💊' },
+  { id: 'nonfood', en: 'Grocery Non-Food', ur: 'گروسری غیر خوراک', icon: '🧼' },
+  { id: 'baby', en: 'Baby & Maternity', ur: 'بےبی کیئر', icon: '🍼' },
+  { id: 'beauty', en: 'Beauty & Personal', ur: 'خوبصورتی دیکھ بھال', icon: '💄' },
+  { id: 'toys', en: 'Toys & More', ur: 'کھلونے', icon: '🧸' },
 ];
 
 export const INITIAL_PRODUCTS = [
-  /* ---- FRESH / WEIGHED (FR2 - scale + PLU) ----
-  { sku: 'PLU-4011', barcode: '', name: 'Fresh Bananas', dept: 'fresh', kind: 'weighed', unit: 'kg', price: 180, tax: 'zero', icon: '\u{1F34C}', plu: '4011', stock: 120 },
-  { sku: 'PLU-4310', barcode: '', name: 'Tomatoes (Local)', dept: 'fresh', kind: 'weighed', unit: 'kg', price: 120, tax: 'zero', icon: '\u{1F345}', plu: '4310', stock: 80 },
-  { sku: 'PLU-4062', barcode: '', name: 'Red Onion', dept: 'fresh', kind: 'weighed', unit: 'kg', price: 95, tax: 'zero', icon: '\u{1F9C5}', plu: '4062', stock: 200 },
-  { sku: 'PLU-MEAT-01', barcode: '', name: 'Chicken Breast Boneless', dept: 'fresh', kind: 'weighed', unit: 'kg', price: 650, tax: 'zero', icon: '\u{1F357}', plu: '2201', stock: 40 },
-  { sku: 'PLU-MEAT-02', barcode: '', name: 'Beef Boneless', dept: 'fresh', kind: 'weighed', unit: 'kg', price: 1450, tax: 'zero', icon: '\u{1F969}', plu: '2305', stock: 25 },
-  { sku: 'PLU-MEAT-03', barcode: '', name: 'Mutton Leg', dept: 'fresh', kind: 'weighed', unit: 'kg', price: 2100, tax: 'zero', icon: '\u{1F969}', plu: '2410', stock: 15 },
-  { sku: 'PLU-FISH-01', barcode: '', name: 'Rahu Fish', dept: 'fresh', kind: 'weighed', unit: 'kg', price: 520, tax: 'zero', icon: '\u{1F41F}', plu: '2510', stock: 30 },
-  { sku: 'PLU-BAK-01', barcode: '', name: 'Fresh Bakery Bread (loose)', dept: 'fresh', kind: 'weighed', unit: 'kg', price: 340, tax: 'reduced', icon: '\u{1F35E}', plu: '3010', stock: 18 },
-  // ---- FRESH / STANDARD (packaged) ----
-  { sku: '8964000101234', barcode: '8964000101234', name: 'Olpers Milk 1L', dept: 'fresh', kind: 'std', price: 320, tax: 'reduced', icon: '\u{1F95B}', stock: 340 },
-  { sku: '8964000101876', barcode: '8964000101876', name: 'National Basmati Rice 5kg', dept: 'fresh', kind: 'std', price: 2150, tax: 'zero', icon: '\u{1F35A}', stock: 96 },
-  { sku: '8964000102290', barcode: '8964000102290', name: 'Dalda Cooking Oil 5L', dept: 'fresh', kind: 'std', price: 3850, tax: 'standard', icon: '\u{1F6E2}\u{FE0F}', stock: 60 },
-  { sku: '8964000103012', barcode: '8964000103012', name: 'Lipton Yellow Label Tea 430g', dept: 'fresh', kind: 'std', price: 980, tax: 'standard', icon: '\u{1F375}', stock: 150 },
-  { sku: '8964000104100', barcode: '8964000104100', name: 'Shan Biryani Masala 50g', dept: 'fresh', kind: 'std', price: 95, tax: 'standard', icon: '\u{1F9C2}', stock: 400 },
-  { sku: '8964000105551', barcode: '8964000105551', name: 'Coca-Cola 1.5L', dept: 'fresh', kind: 'std', price: 210, tax: 'standard', icon: '\u{1F964}', stock: 280 },
-  { sku: '8964000106223', barcode: '8964000106223', name: 'Lays Chips Large', dept: 'fresh', kind: 'std', price: 150, tax: 'standard', icon: '\u{1F35F}', stock: 220 },
-  { sku: '8964000107744', barcode: '8964000107744', name: "Nestle KitKat 4-Finger", dept: 'fresh', kind: 'std', price: 135, tax: 'standard', icon: '\u{1F36B}', stock: 310 },
-  */
-  // ---- GROCERY NON-FOOD ----
-  { sku: '8964100200011', barcode: '8964100200011', name: 'Surf Excel 1kg', dept: 'nonfood', kind: 'std', price: 520, tax: 'standard', icon: '\u{1F9FA}', stock: 130 },
-  { sku: '8964100200055', barcode: '8964100200055', name: 'Lifebuoy Soap Pack of 4', dept: 'nonfood', kind: 'std', price: 340, tax: 'standard', icon: '\u{1F9FC}', stock: 180 },
-  { sku: '8964100200099', barcode: '8964100200099', name: 'Harpic Toilet Cleaner 500ml', dept: 'nonfood', kind: 'std', price: 390, tax: 'standard', icon: '\u{1F9F4}', stock: 90 },
-  { sku: '8964100200150', barcode: '8964100200150', name: 'Paper Towel Roll (2pc)', dept: 'nonfood', kind: 'std', price: 410, tax: 'standard', icon: '\u{1F9FB}', stock: 75 },
-  // ---- BABY ----
-  { sku: '8964200300011', barcode: '8964200300011', name: 'Pampers Diapers Size 3 (36pc)', dept: 'baby', kind: 'std', price: 1650, tax: 'reduced', icon: '\u{1F37C}', stock: 60 },
-  { sku: '8964200300099', barcode: '8964200300099', name: 'Cerelac Baby Cereal 175g', dept: 'baby', kind: 'std', price: 590, tax: 'reduced', icon: '\u{1F963}', stock: 80 },
-  /* ---- PET ----
-  { sku: '8964300400011', barcode: '8964300400011', name: 'Whiskas Adult Cat Food 1.2kg', dept: 'pet', kind: 'std', price: 1290, tax: 'standard', icon: '\u{1F431}', stock: 44 },
-  { sku: '8964300400099', barcode: '8964300400099', name: 'Pedigree Dog Food 3kg', dept: 'pet', kind: 'std', price: 2450, tax: 'standard', icon: '\u{1F436}', stock: 26 },
-  */
-  // ---- BEAUTY ----
-  { sku: '8964400500011', barcode: '8964400500011', name: "L'Oreal Paris Shampoo 360ml", dept: 'beauty', kind: 'std', price: 890, tax: 'standard', icon: '\u{1F9F4}', stock: 70 },
-  { sku: '8964400500099', barcode: '8964400500099', name: 'Maybelline Fit Me Foundation', dept: 'beauty', kind: 'std', price: 2100, tax: 'standard', icon: '\u{1F484}', stock: 35 },
-  { sku: '8964400500155', barcode: '8964400500155', name: 'So-Sweet House Fragrance 100ml', dept: 'beauty', kind: 'std', price: 1750, tax: 'standard', icon: '\u{1F338}', stock: 50 },
-  // ---- PHARMACY & MEDICINE ----
-  { sku: 'PHARM-PAN-500', barcode: '8964800900011', name: 'Panadol Advance 500mg (Box of 100)', dept: 'pharmacy', kind: 'std', price: 350, tax: 'standard', icon: '\u{1F48A}', stock: 120 },
-  { sku: '8964800900028', barcode: '8964800900028', name: 'Brufen Syrup 100ml', dept: 'pharmacy', kind: 'std', price: 145, tax: 'standard', icon: '\u{1F37C}', stock: 85 },
-  { sku: '8964800900035', barcode: '8964800900035', name: 'Pyodine Antiseptic Solution 60ml', dept: 'pharmacy', kind: 'std', price: 180, tax: 'standard', icon: '\u{1F9FC}', stock: 90 },
-  { sku: '8964800900042', barcode: '8964800900042', name: 'Surbex-Z Multivitamin Tablets (30s)', dept: 'pharmacy', kind: 'std', price: 420, tax: 'standard', icon: '\u{1F48A}', stock: 65 },
-  { sku: '8964800900059', barcode: '8964800900059', name: 'Digital Fever Thermometer', dept: 'pharmacy', kind: 'std', price: 650, tax: 'standard', icon: '\u{1F321}\u{FE0F}', stock: 40 },
-  { sku: '8964800900066', barcode: '8964800900066', name: 'First Aid Bandages (Pack of 20)', dept: 'pharmacy', kind: 'std', price: 120, tax: 'standard', icon: '\u{1FA79}', stock: 150 },
-  { sku: '8964800900073', barcode: '8964800900073', name: 'Strepsils Honey & Lemon (24s)', dept: 'pharmacy', kind: 'std', price: 280, tax: 'standard', icon: '\u{1F36C}', stock: 110 },
-  { sku: '8964800900080', barcode: '8964800900080', name: 'Arsyl Cough Syrup 120ml', dept: 'pharmacy', kind: 'std', price: 195, tax: 'standard', icon: '\u{1F95B}', stock: 75 },
-  /* ---- APPAREL / VARIANT (FR3 - size/colour matrix) ----
-  {
-    sku: 'APP-TH-POLO', barcode: '', name: 'Tommy Hilfiger Polo Shirt', dept: 'apparel', kind: 'variant', price: 6500, tax: 'standard', icon: '\u{1F455}', brand: 'Tommy Hilfiger',
-    sizes: ['S', 'M', 'L', 'XL', 'XXL'], colors: ['Navy', 'White', 'Red'],
-    variantStock: { 'Navy-S': 4, 'Navy-M': 6, 'Navy-L': 3, 'Navy-XL': 0, 'Navy-XXL': 2, 'White-S': 5, 'White-M': 0, 'White-L': 4, 'White-XL': 3, 'White-XXL': 1, 'Red-S': 0, 'Red-M': 2, 'Red-L': 2, 'Red-XL': 0, 'Red-XXL': 0 }
-  },
-  {
-    sku: 'APP-LC-TEE', barcode: '', name: 'Lacoste Classic Tee', dept: 'apparel', kind: 'variant', price: 5200, tax: 'standard', icon: '\u{1F455}', brand: 'Lacoste',
-    sizes: ['S', 'M', 'L', 'XL'], colors: ['Black', 'White', 'Green'],
-    variantStock: { 'Black-S': 3, 'Black-M': 5, 'Black-L': 2, 'Black-XL': 0, 'White-S': 4, 'White-M': 4, 'White-L': 0, 'White-XL': 2, 'Green-S': 1, 'Green-M': 0, 'Green-L': 3, 'Green-XL': 1 }
-  },
-  {
-    sku: 'APP-CK-JEAN', barcode: '', name: 'Calvin Klein Slim Jeans', dept: 'apparel', kind: 'variant', price: 8900, tax: 'standard', icon: '\u{1F456}', brand: 'Calvin Klein',
-    sizes: ['30', '32', '34', '36', '38'], colors: ['Indigo', 'Black'],
-    variantStock: { 'Indigo-30': 2, 'Indigo-32': 5, 'Indigo-34': 4, 'Indigo-36': 2, 'Indigo-38': 0, 'Black-30': 0, 'Black-32': 3, 'Black-34': 3, 'Black-36': 1, 'Black-38': 1 }
-  },
-  {
-    sku: 'APP-LADIES-KURTA', barcode: '', name: "Ladies Embroidered Kurta", dept: 'apparel', kind: 'variant', price: 3200, tax: 'standard', icon: '\u{1F457}', brand: "So-Sweet Label",
-    sizes: ['S', 'M', 'L', 'XL'], colors: ['Maroon', 'Mustard', 'Teal'],
-    variantStock: { 'Maroon-S': 6, 'Maroon-M': 8, 'Maroon-L': 4, 'Maroon-XL': 2, 'Mustard-S': 3, 'Mustard-M': 0, 'Mustard-L': 5, 'Mustard-XL': 1, 'Teal-S': 4, 'Teal-M': 4, 'Teal-L': 0, 'Teal-XL': 0 }
-  },
-  {
-    sku: 'APP-KIDS-SET', barcode: '', name: 'Kids Nightwear Set', dept: 'apparel', kind: 'variant', price: 1450, tax: 'standard', icon: '\u{1F9F8}', brand: "So-Sweet Kids",
-    sizes: ['2-3Y', '4-5Y', '6-7Y', '8-9Y'], colors: ['Blue', 'Pink'],
-    variantStock: { 'Blue-2-3Y': 5, 'Blue-4-5Y': 5, 'Blue-6-7Y': 3, 'Blue-8-9Y': 0, 'Pink-2-3Y': 4, 'Pink-4-5Y': 0, 'Pink-6-7Y': 4, 'Pink-8-9Y': 2 }
-  },
-  {
-    sku: 'APP-SHOES-01', barcode: '', name: "Men's Casual Sneakers", dept: 'apparel', kind: 'variant', price: 5400, tax: 'standard', icon: '\u{1F45F}', brand: 'So-Sweet Footwear',
-    sizes: ['40', '41', '42', '43', '44'], colors: ['White', 'Black'],
-    variantStock: { 'White-40': 2, 'White-41': 3, 'White-42': 4, 'White-43': 2, 'White-44': 0, 'Black-40': 1, 'Black-41': 0, 'Black-42': 3, 'Black-43': 2, 'Black-44': 1 }
-  },
-  // ---- ELECTRONICS / SERIAL (FR4 - IMEI capture, warranty) ----
-  {
-    sku: 'ELE-IPH-15', barcode: '8964500600011', name: 'iPhone 15 128GB', dept: 'electronics', kind: 'serial', price: 289000, tax: 'standard', icon: '\u{1F4F1}', warrantyMonths: 12, stock: 6,
-    serials: ['IMEI35012409876541', 'IMEI35012409876542', 'IMEI35012409876543', 'IMEI35012409876544', 'IMEI35012409876545', 'IMEI35012409876546']
-  },
-  {
-    sku: 'ELE-MBA-M2', barcode: '8964500600028', name: 'MacBook Air M2 256GB', dept: 'electronics', kind: 'serial', price: 398000, tax: 'standard', icon: '\u{1F4BB}', warrantyMonths: 12, stock: 3,
-    serials: ['SNMBA0001', 'SNMBA0002', 'SNMBA0003']
-  },
-  {
-    sku: 'ELE-IPAD-10', barcode: '8964500600035', name: 'iPad 10th Gen 64GB', dept: 'electronics', kind: 'serial', price: 129000, tax: 'standard', icon: '\u{1F4F1}', warrantyMonths: 12, stock: 5,
-    serials: ['SNIPAD001', 'SNIPAD002', 'SNIPAD003', 'SNIPAD004', 'SNIPAD005']
-  },
-  {
-    sku: 'ELE-AIRP-PRO', barcode: '8964500600042', name: 'AirPods Pro 2', dept: 'electronics', kind: 'serial', price: 74000, tax: 'standard', icon: '\u{1F3A7}', warrantyMonths: 12, stock: 9,
-    serials: ['SNAIRP001', 'SNAIRP002', 'SNAIRP003', 'SNAIRP004', 'SNAIRP005', 'SNAIRP006', 'SNAIRP007', 'SNAIRP008', 'SNAIRP009']
-  },
-  {
-    sku: 'ELE-SAMS-TV', barcode: '8964500600059', name: 'Samsung 55" 4K Smart TV', dept: 'electronics', kind: 'serial', price: 165000, tax: 'standard', icon: '\u{1F4FA}', warrantyMonths: 24, stock: 4,
-    serials: ['SNTV0001', 'SNTV0002', 'SNTV0003', 'SNTV0004']
-  },
-  { sku: '8964500601000', barcode: '8964500601000', name: 'Anker Charging Cable 1m', dept: 'electronics', kind: 'std', price: 1200, tax: 'standard', icon: '\u{1F50C}', stock: 80 },
-  { sku: '8964500601100', barcode: '8964500601100', name: 'Mobile Phone Case (Universal)', dept: 'electronics', kind: 'std', price: 800, tax: 'standard', icon: '\u{1F4F1}', stock: 150 },
-  // ---- HOME & LIVING ----
-  { sku: '8964600700011', barcode: '8964600700011', name: 'Ceramic Dinner Set 24pc', dept: 'home', kind: 'std', price: 6900, tax: 'standard', icon: '\u{1F37D}\u{FE0F}', stock: 20 },
-  { sku: '8964600700099', barcode: '8964600700099', name: 'Non-Stick Cookware Set 5pc', dept: 'home', kind: 'std', price: 8500, tax: 'standard', icon: '\u{1F373}', stock: 14 },
-  { sku: '8964600700155', barcode: '8964600700155', name: 'Cotton Bedsheet Set (King)', dept: 'home', kind: 'std', price: 3400, tax: 'standard', icon: '\u{1F6CF}\u{FE0F}', stock: 32 },
-  */
-  // ---- TOYS ----
-  { sku: '8964700800011', barcode: '8964700800011', name: 'Remote Control Car', dept: 'toys', kind: 'std', price: 2600, tax: 'standard', icon: '\u{1F697}', stock: 28 },
-  { sku: '8964700800099', barcode: '8964700800099', name: 'Building Blocks Set 120pc', dept: 'toys', kind: 'std', price: 1850, tax: 'standard', icon: '\u{1F9F1}', stock: 40 },
+  // --- 1. BREAD & BAKERY (10 Items) ---
+  { sku: 'BRD-001', barcode: '8964001100010', name: 'Dawn Milky Bread Large', dept: 'bread', kind: 'std', price: 220, tax: 'standard', icon: '🍞', stock: 120 },
+  { sku: 'BRD-002', barcode: '8964001100027', name: 'Dawn White Bread Medium', dept: 'bread', kind: 'std', price: 170, tax: 'standard', icon: '🍞', stock: 150 },
+  { sku: 'BRD-003', barcode: '8964001100034', name: 'Bake Parlor Brown Bread', dept: 'bread', kind: 'std', price: 240, tax: 'standard', icon: '🍞', stock: 90 },
+  { sku: 'BRD-004', barcode: '8964001100041', name: 'Gourmet Bran Bread', dept: 'bread', kind: 'std', price: 210, tax: 'standard', icon: '🍞', stock: 85 },
+  { sku: 'BRD-005', barcode: '8964001100058', name: 'Burger Buns (Pack of 4)', dept: 'bread', kind: 'std', price: 140, tax: 'standard', icon: '🍔', stock: 140 },
+  { sku: 'BRD-006', barcode: '8964001100065', name: 'Hot Dog Buns (Pack of 4)', dept: 'bread', kind: 'std', price: 140, tax: 'standard', icon: '🌭', stock: 110 },
+  { sku: 'BRD-007', barcode: '8964001100072', name: 'Fresh Butter Croissant', dept: 'bread', kind: 'std', price: 180, tax: 'standard', icon: '🥐', stock: 75 },
+  { sku: 'BRD-008', barcode: '8964001100089', name: 'Cake Rusk 400g Family Pack', dept: 'bread', kind: 'std', price: 450, tax: 'standard', icon: '🥖', stock: 65 },
+  { sku: 'BRD-009', barcode: '8964001100096', name: 'Gourmet Fruit Bun', dept: 'bread', kind: 'std', price: 80, tax: 'standard', icon: '🥯', stock: 180 },
+  { sku: 'BRD-010', barcode: '8964001100102', name: 'English Muffin Breads (6s)', dept: 'bread', kind: 'std', price: 320, tax: 'standard', icon: '🥪', stock: 50 },
+
+  // --- 2. EGGS & POULTRY (10 Items) ---
+  { sku: 'EGG-001', barcode: '8964001200019', name: 'Farm Fresh White Eggs (Dozen)', dept: 'eggs', kind: 'std', price: 380, tax: 'zero', icon: '🥚', stock: 200 },
+  { sku: 'EGG-002', barcode: '8964001200026', name: 'Organic Desi Brown Eggs (Dozen)', dept: 'eggs', kind: 'std', price: 550, tax: 'zero', icon: '🥚', stock: 120 },
+  { sku: 'EGG-003', barcode: '8964001200033', name: 'Omega-3 Enriched Eggs (6 Pack)', dept: 'eggs', kind: 'std', price: 280, tax: 'zero', icon: '🥚', stock: 90 },
+  { sku: 'EGG-004', barcode: '8964001200040', name: 'Farm Eggs Tray (30 pcs)', dept: 'eggs', kind: 'std', price: 920, tax: 'zero', icon: '🥚', stock: 80 },
+  { sku: 'EGG-005', barcode: '8964001200057', name: 'Quail Eggs (Pack of 12)', dept: 'eggs', kind: 'std', price: 350, tax: 'zero', icon: '🥚', stock: 60 },
+  { sku: 'EGG-006', barcode: '8964001200064', name: 'Fresh Chicken Boneless 1kg', dept: 'eggs', kind: 'std', price: 850, tax: 'zero', icon: '🍗', stock: 45 },
+  { sku: 'EGG-007', barcode: '8964001200071', name: 'Chicken Curry Cut 1kg', dept: 'eggs', kind: 'std', price: 590, tax: 'zero', icon: '🍗', stock: 65 },
+  { sku: 'EGG-008', barcode: '8964001200088', name: 'Chicken Drumsticks (Pack of 6)', dept: 'eggs', kind: 'std', price: 480, tax: 'zero', icon: '🍗', stock: 55 },
+  { sku: 'EGG-009', barcode: '8964001200095', name: 'Chicken Wings 500g', dept: 'eggs', kind: 'std', price: 380, tax: 'zero', icon: '🍗', stock: 70 },
+  { sku: 'EGG-010', barcode: '8964001200101', name: 'Chicken Mince (Keema) 500g', dept: 'eggs', kind: 'std', price: 490, tax: 'zero', icon: '🥩', stock: 50 },
+
+  // --- 3. COLD DRINKS & BEVERAGES (10 Items) ---
+  { sku: 'CDK-001', barcode: '8964001300018', name: 'Coca-Cola 1.5L', dept: 'cold_drinks', kind: 'std', price: 220, tax: 'standard', icon: '🥤', stock: 300 },
+  { sku: 'CDK-002', barcode: '8964001300025', name: 'Sprite 1.5L', dept: 'cold_drinks', kind: 'std', price: 220, tax: 'standard', icon: '🥤', stock: 280 },
+  { sku: 'CDK-003', barcode: '8964001300032', name: 'Pepsi 1.5L', dept: 'cold_drinks', kind: 'std', price: 220, tax: 'standard', icon: '🥤', stock: 290 },
+  { sku: 'CDK-004', barcode: '8964001300049', name: 'Mountain Dew 1.5L', dept: 'cold_drinks', kind: 'std', price: 220, tax: 'standard', icon: '🥤', stock: 210 },
+  { sku: 'CDK-005', barcode: '8964001300056', name: 'Fanta Orange 1.5L', dept: 'cold_drinks', kind: 'std', price: 220, tax: 'standard', icon: '🥤', stock: 190 },
+  { sku: 'CDK-006', barcode: '8964001300063', name: '7UP Regular 1.5L', dept: 'cold_drinks', kind: 'std', price: 220, tax: 'standard', icon: '🥤', stock: 250 },
+  { sku: 'CDK-007', barcode: '8964001300070', name: 'Red Bull Energy Drink 250ml', dept: 'cold_drinks', kind: 'std', price: 450, tax: 'standard', icon: '⚡', stock: 120 },
+  { sku: 'CDK-008', barcode: '8964001300087', name: 'Sting Energy Drink 500ml', dept: 'cold_drinks', kind: 'std', price: 120, tax: 'standard', icon: '⚡', stock: 340 },
+  { sku: 'CDK-009', barcode: '8964001300094', name: 'Pakola Cream Soda 1.5L', dept: 'cold_drinks', kind: 'std', price: 190, tax: 'standard', icon: '🥤', stock: 160 },
+  { sku: 'CDK-010', barcode: '8964001300100', name: 'Rooh Afza Syrup 800ml', dept: 'cold_drinks', kind: 'std', price: 480, tax: 'standard', icon: '🍷', stock: 140 },
+
+  // --- 4. JUICES & NECTARS (10 Items) ---
+  { sku: 'JUI-001', barcode: '8964001400017', name: 'Nestle Fruita Vitals Chaunsa Mango 1L', dept: 'juices', kind: 'std', price: 340, tax: 'standard', icon: '🥭', stock: 180 },
+  { sku: 'JUI-002', barcode: '8964001400024', name: 'Nestle Fruita Vitals Red Grape 1L', dept: 'juices', kind: 'std', price: 360, tax: 'standard', icon: '🍇', stock: 150 },
+  { sku: 'JUI-003', barcode: '8964001400031', name: 'Nestle Fruita Vitals Apple 1L', dept: 'juices', kind: 'std', price: 340, tax: 'standard', icon: '🍏', stock: 160 },
+  { sku: 'JUI-004', barcode: '8964001400048', name: 'Tropicana 100% Orange Juice 1L', dept: 'juices', kind: 'std', price: 420, tax: 'standard', icon: '🍊', stock: 110 },
+  { sku: 'JUI-005', barcode: '8964001400055', name: 'Slice Mango Juice 1L', dept: 'juices', kind: 'std', price: 250, tax: 'standard', icon: '🥭', stock: 220 },
+  { sku: 'JUI-006', barcode: '8964001400062', name: 'Shezan Mango Drink 1L', dept: 'juices', kind: 'std', price: 230, tax: 'standard', icon: '🧃', stock: 190 },
+  { sku: 'JUI-007', barcode: '8964001400079', name: 'Country Pineapple Juice 1L', dept: 'juices', kind: 'std', price: 310, tax: 'standard', icon: '🍍', stock: 130 },
+  { sku: 'JUI-008', barcode: '8964001400086', name: 'Maza Guava Nectar 1L', dept: 'juices', kind: 'std', price: 240, tax: 'standard', icon: '🍐', stock: 170 },
+  { sku: 'JUI-009', barcode: '8964001400093', name: 'Dayfresh Peach Juice 1L', dept: 'juices', kind: 'std', price: 330, tax: 'standard', icon: '🍑', stock: 140 },
+  { sku: 'JUI-010', barcode: '8964001400109', name: 'Capri Orange Pouch 200ml (Box of 24)', dept: 'juices', kind: 'std', price: 960, tax: 'standard', icon: '🧃', stock: 80 },
+
+  // --- 5. YOGURT & DAIRY (10 Items) ---
+  { sku: 'YOG-001', barcode: '8964001500016', name: 'Nestle Sweetened Yogurt 400g', dept: 'yogurt', kind: 'std', price: 220, tax: 'reduced', icon: '🥛', stock: 190 },
+  { sku: 'YOG-002', barcode: '8964001500023', name: 'Nestle Plain Yogurt (Dahi) 400g', dept: 'yogurt', kind: 'std', price: 210, tax: 'reduced', icon: '🥛', stock: 210 },
+  { sku: 'YOG-003', barcode: '8964001500030', name: 'Adams Fresh Yogurt 500g', dept: 'yogurt', kind: 'std', price: 240, tax: 'reduced', icon: '🥛', stock: 160 },
+  { sku: 'YOG-004', barcode: '8964001500047', name: 'Prema Strawberry Flavored Yogurt 100g', dept: 'yogurt', kind: 'std', price: 95, tax: 'reduced', icon: '🍓', stock: 250 },
+  { sku: 'YOG-005', barcode: '8964001500054', name: 'Prema Peach Flavored Yogurt 100g', dept: 'yogurt', kind: 'std', price: 95, tax: 'reduced', icon: '🍑', stock: 230 },
+  { sku: 'YOG-006', barcode: '8964001500061', name: 'Olpers Full Cream Milk 1L', dept: 'yogurt', kind: 'std', price: 320, tax: 'reduced', icon: '🥛', stock: 350 },
+  { sku: 'YOG-007', barcode: '8964001500078', name: 'Milkpak UHT Milk 1L', dept: 'yogurt', kind: 'std', price: 320, tax: 'reduced', icon: '🥛', stock: 340 },
+  { sku: 'YOG-008', barcode: '8964001500085', name: 'Adams Cheddar Cheese 200g', dept: 'yogurt', kind: 'std', price: 650, tax: 'standard', icon: '🧀', stock: 95 },
+  { sku: 'YOG-009', barcode: '8964001500092', name: 'Adams Mozzarella Cheese Block 200g', dept: 'yogurt', kind: 'std', price: 700, tax: 'standard', icon: '🧀', stock: 85 },
+  { sku: 'YOG-010', barcode: '8964001500108', name: 'Nurpur Salted Butter 200g', dept: 'yogurt', kind: 'std', price: 520, tax: 'standard', icon: '🧈', stock: 120 },
+
+  // --- 6. CHOCOLATES & SWEETS (10 Items) ---
+  { sku: 'CHO-001', barcode: '8964001600015', name: 'Cadbury Dairy Milk Plain 90g', dept: 'chocolates', kind: 'std', price: 290, tax: 'standard', icon: '🍫', stock: 260 },
+  { sku: 'CHO-002', barcode: '8964001600022', name: 'Cadbury Dairy Milk Silk 150g', dept: 'chocolates', kind: 'std', price: 650, tax: 'standard', icon: '🍫', stock: 140 },
+  { sku: 'CHO-003', barcode: '8964001600039', name: 'Nestle KitKat 4-Finger 36g', dept: 'chocolates', kind: 'std', price: 140, tax: 'standard', icon: '🍫', stock: 320 },
+  { sku: 'CHO-004', barcode: '8964001600046', name: 'Snickers Peanut Chocolate Bar 50g', dept: 'chocolates', kind: 'std', price: 180, tax: 'standard', icon: '🍫', stock: 280 },
+  { sku: 'CHO-005', barcode: '8964001600053', name: 'Mars Caramel & Nougat Bar 51g', dept: 'chocolates', kind: 'std', price: 180, tax: 'standard', icon: '🍫', stock: 270 },
+  { sku: 'CHO-006', barcode: '8964001600060', name: 'Ferrero Rocher Box (16 Pieces)', dept: 'chocolates', kind: 'std', price: 2450, tax: 'standard', icon: '🍬', stock: 65 },
+  { sku: 'CHO-007', barcode: '8964001600077', name: 'Toblerone Swiss Milk Chocolate 100g', dept: 'chocolates', kind: 'std', price: 550, tax: 'standard', icon: '🍫', stock: 110 },
+  { sku: 'CHO-008', barcode: '8964001600084', name: 'Twix Caramel Twin Bar 50g', dept: 'chocolates', kind: 'std', price: 180, tax: 'standard', icon: '🍫', stock: 240 },
+  { sku: 'CHO-009', barcode: '8964001600091', name: 'Bounty Coconut Chocolate Bar 57g', dept: 'chocolates', kind: 'std', price: 180, tax: 'standard', icon: '🥥', stock: 230 },
+  { sku: 'CHO-010', barcode: '8964001600107', name: 'Lindt Excellence 85% Dark Chocolate 100g', dept: 'chocolates', kind: 'std', price: 890, tax: 'standard', icon: '🍫', stock: 90 },
+
+  // --- 7. PHARMACY & MEDICINE (10 Items) ---
+  { sku: 'PHARM-001', barcode: '8964800900011', name: 'Panadol Advance 500mg (Box of 100)', dept: 'pharmacy', kind: 'std', price: 350, tax: 'standard', icon: '💊', stock: 150 },
+  { sku: 'PHARM-002', barcode: '8964800900028', name: 'Brufen Syrup 100ml', dept: 'pharmacy', kind: 'std', price: 145, tax: 'standard', icon: '🍼', stock: 110 },
+  { sku: 'PHARM-003', barcode: '8964800900035', name: 'Pyodine Antiseptic Solution 60ml', dept: 'pharmacy', kind: 'std', price: 180, tax: 'standard', icon: '🧪', stock: 95 },
+  { sku: 'PHARM-004', barcode: '8964800900042', name: 'Surbex-Z Multivitamin Tablets (30s)', dept: 'pharmacy', kind: 'std', price: 420, tax: 'standard', icon: '💊', stock: 85 },
+  { sku: 'PHARM-005', barcode: '8964800900059', name: 'Digital Fever Thermometer', dept: 'pharmacy', kind: 'std', price: 650, tax: 'standard', icon: '🌡️', stock: 55 },
+  { sku: 'PHARM-006', barcode: '8964800900066', name: 'First Aid Bandages (Pack of 20)', dept: 'pharmacy', kind: 'std', price: 120, tax: 'standard', icon: '🩹', stock: 200 },
+  { sku: 'PHARM-007', barcode: '8964800900073', name: 'Strepsils Honey & Lemon (24s)', dept: 'pharmacy', kind: 'std', price: 280, tax: 'standard', icon: '🍬', stock: 130 },
+  { sku: 'PHARM-008', barcode: '8964800900080', name: 'Arsyl Cough Syrup 120ml', dept: 'pharmacy', kind: 'std', price: 195, tax: 'standard', icon: '🍾', stock: 80 },
+  { sku: 'PHARM-009', barcode: '8964800900097', name: 'Arinac Forte Tablets (Pack of 10)', dept: 'pharmacy', kind: 'std', price: 150, tax: 'standard', icon: '💊', stock: 140 },
+  { sku: 'PHARM-010', barcode: '8964800900103', name: 'ORS Rehydration Salts Orange (Pack of 10)', dept: 'pharmacy', kind: 'std', price: 180, tax: 'standard', icon: '🧃', stock: 160 },
+
+  // --- 8. GROCERY NON-FOOD (10 Items) ---
+  { sku: 'NON-001', barcode: '8964100200011', name: 'Surf Excel Washing Powder 1kg', dept: 'nonfood', kind: 'std', price: 520, tax: 'standard', icon: '🧼', stock: 130 },
+  { sku: 'NON-002', barcode: '8964100200028', name: 'Lifebuoy Hygiene Soap Pack of 4', dept: 'nonfood', kind: 'std', price: 340, tax: 'standard', icon: '🧼', stock: 180 },
+  { sku: 'NON-003', barcode: '8964100200035', name: 'Harpic Power Plus Toilet Cleaner 500ml', dept: 'nonfood', kind: 'std', price: 390, tax: 'standard', icon: '🧽', stock: 90 },
+  { sku: 'NON-004', barcode: '8964100200042', name: 'Rose Petal Paper Towel Rolls (2pc)', dept: 'nonfood', kind: 'std', price: 410, tax: 'standard', icon: '🧻', stock: 85 },
+  { sku: 'NON-005', barcode: '8964100200059', name: 'Vim Dishwashing Paste 400g', dept: 'nonfood', kind: 'std', price: 180, tax: 'standard', icon: '🍽️', stock: 140 },
+  { sku: 'NON-006', barcode: '8964100200066', name: 'Max Liquid Dish Wash Lemon 500ml', dept: 'nonfood', kind: 'std', price: 250, tax: 'standard', icon: '🍋', stock: 160 },
+  { sku: 'NON-007', barcode: '8964100200073', name: 'Mortein Insect Killer Spray 400ml', dept: 'nonfood', kind: 'std', price: 720, tax: 'standard', icon: '🦟', stock: 75 },
+  { sku: 'NON-008', barcode: '8964100200080', name: 'Dettol Surface Cleanser Spray 500ml', dept: 'nonfood', kind: 'std', price: 580, tax: 'standard', icon: '✨', stock: 80 },
+  { sku: 'NON-009', barcode: '8964100200097', name: 'Finis Naphthalene Balls 200g', dept: 'nonfood', kind: 'std', price: 150, tax: 'standard', icon: '⚪', stock: 110 },
+  { sku: 'NON-010', barcode: '8964100200103', name: 'Scotch-Brite Heavy Duty Scrub Sponge (3s)', dept: 'nonfood', kind: 'std', price: 220, tax: 'standard', icon: '🧽', stock: 130 },
+
+  // --- 9. BABY & MATERNITY (10 Items) ---
+  { sku: 'BAB-001', barcode: '8964200300011', name: 'Pampers Baby-Dry Diapers Size 3 (36pc)', dept: 'baby', kind: 'std', price: 1650, tax: 'reduced', icon: '👶', stock: 70 },
+  { sku: 'BAB-002', barcode: '8964200300028', name: 'Cerelac Wheat & Milk Baby Cereal 175g', dept: 'baby', kind: 'std', price: 590, tax: 'reduced', icon: '🥣', stock: 95 },
+  { sku: 'BAB-003', barcode: '8964200300035', name: 'Johnsons Baby Shampoo 200ml', dept: 'baby', kind: 'std', price: 480, tax: 'standard', icon: '🧴', stock: 85 },
+  { sku: 'BAB-004', barcode: '8964200300042', name: 'Johnsons Baby Gentle Wipes (80 pcs)', dept: 'baby', kind: 'std', price: 520, tax: 'standard', icon: '🧻', stock: 110 },
+  { sku: 'BAB-005', barcode: '8964200300059', name: 'Morinaga BF-1 Infant Formula 400g', dept: 'baby', kind: 'std', price: 2150, tax: 'reduced', icon: '🍼', stock: 60 },
+  { sku: 'BAB-006', barcode: '8964200300066', name: 'Pigeon Feeding Bottle Nipple M', dept: 'baby', kind: 'std', price: 380, tax: 'standard', icon: '🍼', stock: 90 },
+  { sku: 'BAB-007', barcode: '8964200300073', name: 'Sudocrem Antiseptic Healing Cream 60g', dept: 'baby', kind: 'std', price: 950, tax: 'standard', icon: '🧴', stock: 55 },
+  { sku: 'BAB-008', barcode: '8964200300080', name: 'Canbebe Diapers Mega Pack Size 4 (64s)', dept: 'baby', kind: 'std', price: 2850, tax: 'reduced', icon: '👶', stock: 50 },
+  { sku: 'BAB-009', barcode: '8964200300097', name: 'Nestle Lactogen 1 Baby Milk Powder 400g', dept: 'baby', kind: 'std', price: 1450, tax: 'reduced', icon: '🍼', stock: 75 },
+  { sku: 'BAB-010', barcode: '8964200300103', name: 'Baby Rash Powder Sensitive 100g', dept: 'baby', kind: 'std', price: 320, tax: 'standard', icon: '🌸', stock: 80 },
+
+  // --- 10. BEAUTY & PERSONAL (10 Items) ---
+  { sku: 'BEA-001', barcode: '8964400500011', name: "L'Oreal Paris Fall Resist Shampoo 360ml", dept: 'beauty', kind: 'std', price: 890, tax: 'standard', icon: '🧴', stock: 80 },
+  { sku: 'BEA-002', barcode: '8964400500028', name: 'Maybelline Fit Me Matte Foundation', dept: 'beauty', kind: 'std', price: 2100, tax: 'standard', icon: '💄', stock: 45 },
+  { sku: 'BEA-003', barcode: '8964400500035', name: 'Dove Moisture Beauty Cream Bar 135g', dept: 'beauty', kind: 'std', price: 280, tax: 'standard', icon: '🧼', stock: 160 },
+  { sku: 'BEA-004', barcode: '8964400500042', name: 'Nivea Soft Refreshing Cream 200ml', dept: 'beauty', kind: 'std', price: 750, tax: 'standard', icon: '🧴', stock: 90 },
+  { sku: 'BEA-005', barcode: '8964400500059', name: 'Sunsilk Black Shine Shampoo 400ml', dept: 'beauty', kind: 'std', price: 620, tax: 'standard', icon: '🧴', stock: 110 },
+  { sku: 'BEA-006', barcode: '8964400500066', name: 'Colgate Total Antibacterial Toothpaste 150g', dept: 'beauty', kind: 'std', price: 340, tax: 'standard', icon: '🪥', stock: 140 },
+  { sku: 'BEA-007', barcode: '8964400500073', name: 'Gillette Mach3 Turbo Cartridges (4s)', dept: 'beauty', kind: 'std', price: 1650, tax: 'standard', icon: '🪒', stock: 65 },
+  { sku: 'BEA-008', barcode: '8964400500080', name: 'Ponds White Beauty Facial Wash 100g', dept: 'beauty', kind: 'std', price: 450, tax: 'standard', icon: '✨', stock: 85 },
+  { sku: 'BEA-009', barcode: '8964400500097', name: 'Veet Silk & Fresh Hair Removal Cream 100g', dept: 'beauty', kind: 'std', price: 490, tax: 'standard', icon: '🌸', stock: 75 },
+  { sku: 'BEA-010', barcode: '8964400500103', name: 'So-Sweet House Fragrance 100ml', dept: 'beauty', kind: 'std', price: 1750, tax: 'standard', icon: '🌸', stock: 60 },
+
+  // --- 11. TOYS & MORE (10 Items) ---
+  { sku: 'TOY-001', barcode: '8964700800011', name: 'Remote Control Racing Car', dept: 'toys', kind: 'std', price: 2600, tax: 'standard', icon: '🏎️', stock: 35 },
+  { sku: 'TOY-002', barcode: '8964700800028', name: 'Building Blocks Set 120pc', dept: 'toys', kind: 'std', price: 1850, tax: 'standard', icon: '🧱', stock: 50 },
+  { sku: 'TOY-003', barcode: '8964700800035', name: 'Rubiks Cube Ultra Fast 3x3', dept: 'toys', kind: 'std', price: 650, tax: 'standard', icon: '🧩', stock: 85 },
+  { sku: 'TOY-004', barcode: '8964700800042', name: 'Barbie Princess Doll with Dress', dept: 'toys', kind: 'std', price: 2200, tax: 'standard', icon: '👧', stock: 40 },
+  { sku: 'TOY-005', barcode: '8964700800059', name: 'Musical Plush Teddy Bear', dept: 'toys', kind: 'std', price: 1400, tax: 'standard', icon: '🧸', stock: 60 },
+  { sku: 'TOY-006', barcode: '8964700800066', name: 'Die-Cast Metal Toy Train Set', dept: 'toys', kind: 'std', price: 3100, tax: 'standard', icon: '🚂', stock: 30 },
+  { sku: 'TOY-007', barcode: '8964700800073', name: 'Kids Coloring Book with Watercolors', dept: 'toys', kind: 'std', price: 450, tax: 'standard', icon: '🎨', stock: 110 },
+  { sku: 'TOY-008', barcode: '8964700800080', name: 'Inflatable Football Size 5', dept: 'toys', kind: 'std', price: 950, tax: 'standard', icon: '⚽', stock: 70 },
+  { sku: 'TOY-009', barcode: '8964700800097', name: 'Plastic Cricket Bat & Ball Junior Set', dept: 'toys', kind: 'std', price: 1250, tax: 'standard', icon: '🏏', stock: 65 },
+  { sku: 'TOY-010', barcode: '8964700800103', name: 'Board Game - Monopoly Junior Pakistan Ed', dept: 'toys', kind: 'std', price: 1800, tax: 'standard', icon: '🎲', stock: 45 },
 ];
