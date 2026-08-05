@@ -3,7 +3,7 @@
  * Connects Frontend POS Terminal to the Live Node.js / Prisma Backend
  */
 
-const BASE_URL = 'http://localhost:5000/api/v1';
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://grocery-pos-backend-production.up.railway.app/api/v1';
 
 // Internal token storage for cashier shift authentication
 let authToken = localStorage.getItem('af_pos_token') || null;

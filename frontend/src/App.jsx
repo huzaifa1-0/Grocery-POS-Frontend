@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useSessionStore } from './store/useSessionStore';
 import { useCartStore } from './store/useCartStore';
 import { LoginLayout } from './layouts/LoginLayout';
 import { AppRoutes } from './routes/index';
+import { MobileScannerView } from './components/checkout/MobileScannerView';
 import './styles/index.css';
 
 export function App() {
@@ -19,7 +20,10 @@ export function App() {
 
   return (
     <BrowserRouter>
-      {loginStep !== 'loggedIn' ? <LoginLayout /> : <AppRoutes />}
+      <Routes>
+        <Route path="/mobile-scanner/:sessionId" element={<MobileScannerView />} />
+        <Route path="/*" element={loginStep !== 'loggedIn' ? <LoginLayout /> : <AppRoutes />} />
+      </Routes>
     </BrowserRouter>
   );
 }
