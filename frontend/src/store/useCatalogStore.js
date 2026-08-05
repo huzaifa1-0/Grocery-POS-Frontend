@@ -161,7 +161,7 @@ export const useCatalogStore = create((set, get) => ({
       sku: tempSku,
       barcode: productData.barcode || '',
       name: productData.name || 'Unregistered Product',
-      dept: productData.dept || 'fresh',
+      dept: productData.dept || 'nonfood',
       kind: productData.kind || 'std',
       price: Number(productData.price) || 250,
       tax: productData.tax || 'standard',

@@ -307,7 +307,7 @@ export function ScanBar({ onSelectProduct }) {
                         barcode: lastScannedCode.code,
                         name: `Scanned Item (${lastScannedCode.code})`,
                         price: 250,
-                        dept: 'fresh',
+                        dept: 'nonfood',
                         kind: 'std',
                         tax: 'standard',
                         stock: 100,
