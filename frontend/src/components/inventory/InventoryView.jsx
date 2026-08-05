@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useToast } from '../../hooks/useToast';
 import { Button } from '../common/Button';
@@ -7,7 +7,7 @@ import { fmt } from '../../utils/currency';
 import { Boxes, Truck, AlertTriangle, Search, CheckCircle, RefreshCw, Trash2, Package, Clock, ClipboardList, Users, ArrowUpRight, SlidersHorizontal, Sparkles } from 'lucide-react';
 
 export function InventoryView() {
-  const { products, suppliers, purchaseOrders, adjustStock, receivePurchaseOrder } = useCatalogStore();
+  const { products = [], suppliers = [], purchaseOrders = [], adjustStock, receivePurchaseOrder, fetchProducts, fetchSuppliersAndPOs, addSupplier, createPurchaseOrder } = useCatalogStore();
   const { success, error, info } = useToast();
 
   const [search, setSearch] = useState('');
@@ -15,9 +15,29 @@ export function InventoryView() {
   const [showSuppliersModal, setShowSuppliersModal] = useState(false);
   const [adjDelta, setAdjDelta] = useState('10');
   const [adjReason, setAdjReason] = useState('Supplier Stock Replenishment');
+  const [vendorName, setVendorName] = useState('');
+  const [vendorCat, setVendorCat] = useState('Grocery & Fresh');
+  const [vendorTerms, setVendorTerms] = useState('Net 30');
+  const [vendorLead, setVendorLead] = useState('5');
+
+  useEffect(() => {
+    if (fetchProducts) fetchProducts();
+    if (fetchSuppliersAndPOs) fetchSuppliersAndPOs();
+  }, [fetchProducts, fetchSuppliersAndPOs]);
+
+  const handleAddVendor = (e) => {
+    e.preventDefault();
+    if (!vendorName.trim()) {
+      error('Please enter a valid vendor company name.');
+      return;
+    }
+    addSupplier({ name: vendorName.trim(), category: vendorCat, terms: vendorTerms, leadDays: Number(vendorLead) });
+    success(`Registered authorized vendor: ${vendorName.trim()}`);
+    setVendorName('');
+  };
 
   // Filter products by search query
-  const filteredProducts = products.filter(
+  const filteredProducts = (products || []).filter(
     (p) =>
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       p.sku.toLowerCase().includes(search.toLowerCase()) ||
@@ -25,7 +45,7 @@ export function InventoryView() {
   );
 
   // Filter perishable/monitorable items for Expiry & Waste Management
-  const wasteMonitorItems = products.filter(
+  const wasteMonitorItems = (products || []).filter(
     (p, idx) => p.stock > 0 && (p.dept === 'dairy' || p.dept === 'beverages' || p.dept === 'grocery' || idx < 5)
   ).slice(0, 6);
 
@@ -82,7 +102,11 @@ export function InventoryView() {
             variant="outline" 
             icon={RefreshCw}
             style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155' }}
-            onClick={() => info('Synchronized live EDI logistics shipment databases with FBR hardware logs.')}
+            onClick={() => {
+              if (fetchProducts) fetchProducts();
+              if (fetchSuppliersAndPOs) fetchSuppliersAndPOs();
+              info('Synchronized live EDI logistics shipment databases and inventory vaults from SQLite database.');
+            }}
           >
             Sync Logistics EDI
           </Button>
@@ -208,7 +232,16 @@ export function InventoryView() {
             <button 
               type="button" 
               className="inventory-main-btn"
-              onClick={() => success('Initiated automated supplier requisition for low-stock inventory departments!')}
+              onClick={() => {
+                const lowStockItems = (products || []).filter(p => p.stock < 15).map(p => ({ sku: p.sku, name: p.name, qty: 30 }));
+                if (lowStockItems.length === 0) {
+                  info('All store inventory levels are optimal (>15 units). No automated requisition required.');
+                  return;
+                }
+                const supplierName = (suppliers || []).length > 0 ? suppliers[0].name : 'Al-Fatah Wholesale Distributor';
+                createPurchaseOrder({ supplier: supplierName, items: lowStockItems, eta: '2 Days' });
+                success(`Created automated stock replenishment PO for ${lowStockItems.length} low-stock item(s) from ${supplierName}!`);
+              }}
             >
               <ClipboardList size={22} />
               Order Stock Replenishment
@@ -387,7 +420,65 @@ export function InventoryView() {
         wide
         footer={<Button variant="primary" style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 24px', borderRadius: 99 }} onClick={() => setShowSuppliersModal(false)}>Close Vendor Log</Button>}
       >
-        <div className="vstack gap-14" style={{ padding: '6px 0' }}>
+        <div className="vstack gap-16" style={{ padding: '6px 0' }}>
+          {/* ADD NEW VENDOR FORM BOX */}
+          <form onSubmit={handleAddVendor} style={{ background: '#F8FAFC', padding: 18, borderRadius: 16, border: '1.5px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ fontSize: 14, fontWeight: 900, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Users size={18} style={{ color: 'var(--af-red)' }} />
+              <span>Register Authorized Supplier / Wholesale Vendor</span>
+            </div>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <div style={{ flex: '2 1 180px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <label style={{ fontSize: 12, fontWeight: 800, color: '#475569' }}>Vendor Company Name</label>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="e.g., Metro Pakistan Wholesale, Nestlé Distributor"
+                  value={vendorName}
+                  onChange={(e) => setVendorName(e.target.value)}
+                  style={{ height: 40, borderRadius: 10, fontWeight: 700 }}
+                />
+              </div>
+              <div style={{ flex: '1 1 130px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <label style={{ fontSize: 12, fontWeight: 800, color: '#475569' }}>Primary Category</label>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="e.g., Dairy & Beverages"
+                  value={vendorCat}
+                  onChange={(e) => setVendorCat(e.target.value)}
+                  style={{ height: 40, borderRadius: 10, fontWeight: 700 }}
+                />
+              </div>
+              <div style={{ flex: '1 1 110px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <label style={{ fontSize: 12, fontWeight: 800, color: '#475569' }}>Payment Terms</label>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="e.g., Net 30, COD"
+                  value={vendorTerms}
+                  onChange={(e) => setVendorTerms(e.target.value)}
+                  style={{ height: 40, borderRadius: 10, fontWeight: 700 }}
+                />
+              </div>
+              <div style={{ flex: '1 1 90px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <label style={{ fontSize: 12, fontWeight: 800, color: '#475569' }}>Lead (Days)</label>
+                <input
+                  type="number"
+                  className="input"
+                  value={vendorLead}
+                  onChange={(e) => setVendorLead(e.target.value)}
+                  style={{ height: 40, borderRadius: 10, fontWeight: 700 }}
+                />
+              </div>
+              <div style={{ flex: '0 0 auto' }}>
+                <Button type="submit" variant="primary" style={{ background: 'var(--af-red)', color: '#FFFFFF', fontWeight: 800, height: 40, padding: '0 20px', borderRadius: 10 }}>
+                  Add Vendor
+                </Button>
+              </div>
+            </div>
+          </form>
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
             {suppliers.map((s) => (
               <div key={s.id} className="card card-pad" style={{ background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderRadius: 18, padding: 18 }}>

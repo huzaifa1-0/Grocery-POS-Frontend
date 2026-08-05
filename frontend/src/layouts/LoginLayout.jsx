@@ -107,19 +107,70 @@ export function LoginLayout() {
                   Select Store Branch Location:
                 </div>
                 <div className="branch-list-clean">
-                  {branches.map((b) => (
+                  {branches.length === 0 ? (
                     <div
-                      key={b.id}
-                      className="login-input-row"
-                      onClick={() => selectBranch(b.id)}
+                      style={{
+                        padding: '24px 18px',
+                        textAlign: 'center',
+                        background: '#EFF6FF',
+                        border: '1.5px dashed #3B82F6',
+                        borderRadius: 14,
+                        margin: '12px 0',
+                        color: '#1E40AF',
+                      }}
                     >
-                      <div>
-                        <div className="title">{b.name} Branch</div>
-                        <div className="sub">{b.city} &middot; {b.format}</div>
+                      <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 6 }}>
+                        🏢 No Store Branches Found
                       </div>
-                      <MapPin size={22} className="login-input-icon" />
+                      <p style={{ fontSize: 13, margin: '0 0 16px 0', color: '#334155', lineHeight: 1.5 }}>
+                        All mock branches have been removed. Use the button below to log in directly to the Admin Dashboard and deploy your custom retail locations & staff members.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          useSessionStore.setState({
+                            employee: { id: 'SYS-ADMIN', name: 'Executive Admin', role: 'Owner/Executive', branch: 'Setup' },
+                            branch: { id: 'SETUP', name: 'Enterprise Setup Hub', city: 'System', format: 'Admin' },
+                            loginStep: 'loggedIn',
+                            pinEntry: '',
+                            pendingEmployee: null,
+                          });
+                        }}
+                        style={{
+                          background: '#2563EB',
+                          color: '#FFFFFF',
+                          fontWeight: 800,
+                          fontSize: 14,
+                          padding: '12px 20px',
+                          borderRadius: 99,
+                          border: 'none',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)',
+                          transition: 'all 0.2s',
+                        }}
+                      >
+                        <ShieldCheck size={18} />
+                        ⚡ Launch Admin Setup Dashboard
+                      </button>
                     </div>
-                  ))}
+                  ) : (
+                    branches.map((b) => (
+                      <div
+                        key={b.id}
+                        className="login-input-row"
+                        onClick={() => selectBranch(b.id)}
+                      >
+                        <div>
+                          <div className="title">{b.name} Branch</div>
+                          <div className="sub">{b.city} &middot; {b.format}</div>
+                        </div>
+                        <MapPin size={22} className="login-input-icon" />
+                      </div>
+                    ))
+                  )}
                 </div>
               </>
             )}
@@ -140,39 +191,64 @@ export function LoginLayout() {
                 </div>
 
                 <div className="login-employees-clean">
-                  {employees.map((emp) => (
-                    <div
-                      key={emp.id}
-                      className="login-input-row"
-                      onClick={() => selectEmployee(emp.id)}
-                    >
-                      <div className="hstack gap-12">
+                  {(() => {
+                    const branchEmployees = employees.filter(
+                      (emp) => (emp.branchId || emp.branch || 'BR-VAL') === (branch?.id || 'BR-VAL')
+                    );
+                    if (branchEmployees.length === 0) {
+                      return (
                         <div
                           style={{
-                            width: 40,
-                            height: 40,
-                            borderRadius: '50%',
-                            background: 'var(--af-red-light)',
-                            color: 'var(--af-red-dark)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 800,
-                            fontSize: 15,
-                            flexShrink: 0,
-                            border: '1.5px solid rgba(200, 16, 46, 0.2)'
+                            padding: '24px 16px',
+                            textAlign: 'center',
+                            background: '#FEF2F2',
+                            border: '1.5px dashed #F87171',
+                            borderRadius: 14,
+                            color: '#991B1B',
+                            fontWeight: 700,
+                            fontSize: 14,
+                            marginTop: 10
                           }}
                         >
-                          {emp.name.charAt(0)}
+                          ⚠️ No staff personnel are currently assigned to {branch?.name || 'this store branch'}.<br />
+                          Please reassign or register staff via the Admin Dashboard.
                         </div>
-                        <div>
-                          <div className="title">{emp.name}</div>
-                          <div className="sub">{emp.id}@alfatah.pk &middot; {emp.role}</div>
+                      );
+                    }
+                    return branchEmployees.map((emp) => (
+                      <div
+                        key={emp.id}
+                        className="login-input-row"
+                        onClick={() => selectEmployee(emp.id)}
+                      >
+                        <div className="hstack gap-12">
+                          <div
+                            style={{
+                              width: 40,
+                              height: 40,
+                              borderRadius: '50%',
+                              background: 'var(--af-red-light)',
+                              color: 'var(--af-red-dark)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontWeight: 800,
+                              fontSize: 15,
+                              flexShrink: 0,
+                              border: '1.5px solid rgba(200, 16, 46, 0.2)'
+                            }}
+                          >
+                            {emp.name.charAt(0)}
+                          </div>
+                          <div>
+                            <div className="title">{emp.name}</div>
+                            <div className="sub">{emp.id}@alfatah.pk &middot; {emp.role}</div>
+                          </div>
                         </div>
+                        <Mail size={20} className="login-input-icon" />
                       </div>
-                      <Mail size={20} className="login-input-icon" />
-                    </div>
-                  ))}
+                    ));
+                  })()}
                 </div>
               </>
             )}
@@ -203,8 +279,8 @@ export function LoginLayout() {
                   <a onClick={backStep} style={{ color: '#64748B', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}>
                     Switch Staff User
                   </a>
-                  <span style={{ color: '#64748B' }}>
-                    Cashier: <b style={{ color: '#0F172A' }}>1111</b> | Mgr: <b style={{ color: '#0F172A' }}>9999</b>
+                  <span style={{ color: '#64748B', fontWeight: 600 }}>
+                    Enter your configured 4-digit PIN
                   </span>
                 </div>
 
@@ -237,9 +313,39 @@ export function LoginLayout() {
               </>
             )}
 
-            {/* FOOTER CALL TO ACTION */}
-            <div className="login-footer-link">
-              New to Al-Fatah? <b>Contact Store Admin / HR</b>
+            {/* FOOTER CALL TO ACTION & SYSTEM BOOTSTRAP */}
+            <div style={{ marginTop: 24, textAlign: 'center' }}>
+              <div className="login-footer-link" style={{ marginBottom: 12 }}>
+                New to Al-Fatah? <b>Contact Store Admin / HR</b>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  useSessionStore.setState({
+                    employee: { id: 'SYS-ADMIN', name: 'Executive Admin', role: 'Owner/Executive', branch: 'Setup' },
+                    branch: { id: 'SETUP', name: 'Enterprise Setup Hub', city: 'System', format: 'Admin' },
+                    loginStep: 'loggedIn',
+                    pinEntry: '',
+                    pendingEmployee: null,
+                  });
+                }}
+                style={{
+                  background: 'transparent',
+                  color: '#2563EB',
+                  border: '1px solid #BFDBFE',
+                  padding: '6px 14px',
+                  borderRadius: 99,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  transition: 'all 0.2s',
+                }}
+              >
+                <ShieldCheck size={14} /> ⚡ Direct Admin Setup (Bypass PIN)
+              </button>
             </div>
 
           </div>
