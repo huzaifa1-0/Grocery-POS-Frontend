@@ -74,13 +74,14 @@ export function CheckoutView() {
       setSerialProduct(product);
     } else {
       addLine(product, 1);
-      success(`Scanned & added ${product.name}`);
     }
+    setActiveMobileView('cart');
   };
 
   const handleModalConfirm = (product, qty, variant = null, serial = null) => {
     addLine(product, qty, variant, serial);
     success(`Added ${product.name} to transaction`);
+    setActiveMobileView('cart');
   };
 
   // Live billing transactions slice from synchronized network store

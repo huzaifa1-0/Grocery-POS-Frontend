@@ -10,7 +10,7 @@ import { Search, Barcode, Scale, Camera, Smartphone, X, Wifi, CheckCircle2, Refr
 
 export function ScanBar({ onSelectProduct }) {
   const { search, setSearch } = useCartStore();
-  const { products } = useCatalogStore();
+  const { products, addProduct } = useCatalogStore();
   const { error, success, info } = useToast();
 
   // Option 2: Native Web Camera Barcode Scanner Modal State
@@ -18,6 +18,7 @@ export function ScanBar({ onSelectProduct }) {
   const [cameraError, setCameraError] = useState(null);
   const [cameraActive, setCameraActive] = useState(false);
   const nativeScannerRef = useRef(null);
+  const lastProcessedCodeRef = useRef({ code: null, time: 0, unmatched: false });
 
   // Option 3: Socket.io Mobile Companion Pairing Modal State
   const [showPairingModal, setShowPairingModal] = useState(false);
@@ -29,6 +30,17 @@ export function ScanBar({ onSelectProduct }) {
   const handleIncomingBarcode = async (rawCode) => {
     if (!rawCode) return;
     const term = rawCode.trim().toLowerCase();
+    const now = Date.now();
+
+    // Prevent toast spam from continuous camera frames: ignore duplicate scans within 3 seconds,
+    // or indefinitely if currently waiting on an unmatched item action banner
+    if (
+      lastProcessedCodeRef.current.code === term &&
+      (now - lastProcessedCodeRef.current.time < 3000 || lastProcessedCodeRef.current.unmatched)
+    ) {
+      return;
+    }
+    lastProcessedCodeRef.current = { code: term, time: now, unmatched: false };
 
     // 1. Search exact match in local catalog cache for instant speed
     let match = products.find(
@@ -52,9 +64,14 @@ export function ScanBar({ onSelectProduct }) {
       onSelectProduct(match);
       success(`⚡ Scanned & Added: ${match.name} (Rs. ${match.price})`);
       setLastScannedCode({ match: true, name: match.name, code: rawCode, time: new Date().toLocaleTimeString() });
+      lastProcessedCodeRef.current.unmatched = false;
+      if (showCameraModal) {
+        setShowCameraModal(false);
+      }
     } else {
       error(`❌ No catalog item matched barcode or SKU: "${rawCode}"`);
       setLastScannedCode({ match: false, name: `Unregistered Product (Code: ${rawCode})`, code: rawCode, time: new Date().toLocaleTimeString() });
+      lastProcessedCodeRef.current.unmatched = true;
     }
   };
 
@@ -82,6 +99,9 @@ export function ScanBar({ onSelectProduct }) {
     if (p) {
       onSelectProduct(p);
       success(`⚡ Quick Scanned: ${p.name} (${p.sku})`);
+      if (showCameraModal) {
+        setShowCameraModal(false);
+      }
     } else {
       error(`❌ Quick Scan failed for: "${sku}"`);
     }
@@ -116,6 +136,10 @@ export function ScanBar({ onSelectProduct }) {
     if (showCameraModal) {
       setCameraError(null);
       setCameraActive(true);
+      setLastScannedCode(null);
+      if (lastProcessedCodeRef.current) {
+        lastProcessedCodeRef.current = { code: null, time: 0, unmatched: false };
+      }
       setTimeout(() => {
         if (!nativeScannerRef.current) {
           nativeScannerRef.current = new Html5Qrcode('desktop-camera-viewfinder');
@@ -126,7 +150,6 @@ export function ScanBar({ onSelectProduct }) {
             { fps: 10, qrbox: { width: 280, height: 160 } },
             (decodedText) => {
               handleIncomingBarcode(decodedText);
-              // Optional: auto-pause for half a second after scanning to avoid duplicate scans of same item
             },
             (err) => {
               // Ignore standard inter-frame analysis errors
@@ -140,11 +163,20 @@ export function ScanBar({ onSelectProduct }) {
       }, 350);
     } else {
       // Stop webcam when modal closes
-      if (nativeScannerRef.current && cameraActive) {
-        nativeScannerRef.current
-          .stop()
-          .then(() => setCameraActive(false))
-          .catch((e) => console.warn('Error stopping camera:', e));
+      if (nativeScannerRef.current) {
+        try {
+          if (nativeScannerRef.current.isScanning) {
+            nativeScannerRef.current
+              .stop()
+              .then(() => setCameraActive(false))
+              .catch((e) => console.warn('Error stopping camera:', e));
+          } else {
+            setCameraActive(false);
+          }
+        } catch (err) {
+          console.warn('Error checking scanning status:', err);
+          setCameraActive(false);
+        }
       }
     }
   }, [showCameraModal]);
@@ -275,11 +307,22 @@ export function ScanBar({ onSelectProduct }) {
                         barcode: lastScannedCode.code,
                         name: `Scanned Item (${lastScannedCode.code})`,
                         price: 250,
-                        dept: 'general',
+                        dept: 'fresh',
+                        kind: 'std',
                         tax: 'standard',
+                        stock: 100,
+                        icon: '📦',
                       };
+                      if (addProduct) {
+                        addProduct(customItem);
+                      }
                       onSelectProduct(customItem);
-                      success(`Added Unregistered Scanned Item to Cart!`);
+                      success(`Registered new item to Catalog & added to Cart!`);
+                      setShowCameraModal(false);
+                      setLastScannedCode(null);
+                      if (lastProcessedCodeRef.current) {
+                        lastProcessedCodeRef.current.unmatched = false;
+                      }
                     }}
                     style={{ padding: '8px 12px', background: '#F59E0B', color: '#0F172A', border: 'none', borderRadius: 10, fontSize: 11.5, fontWeight: 900, cursor: 'pointer', flexShrink: 0 }}
                   >

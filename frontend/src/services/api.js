@@ -93,6 +93,12 @@ export const apiGetProducts = (dept = 'all', search = '') => {
   return request(`/catalog/products${queryString}`);
 };
 
+export const apiCreateProduct = (productData) =>
+  request('/catalog/products', {
+    method: 'POST',
+    body: JSON.stringify(productData),
+  });
+
 export const apiGetProductByBarcode = (barcode) => request(`/catalog/products/barcode/${encodeURIComponent(barcode)}`);
 export const apiGetProductByPlu = (plu) => request(`/catalog/products/plu/${encodeURIComponent(plu)}`);
 

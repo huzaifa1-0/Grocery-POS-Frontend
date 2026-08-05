@@ -7,6 +7,7 @@ import { logAudit } from '../utils/auditLogger';
 import {
   apiGetDepartments,
   apiGetProducts,
+  apiCreateProduct,
   apiGetCustomers,
   apiCreateCustomer,
   apiGetOrders,
@@ -152,6 +153,38 @@ export const useCatalogStore = create((set, get) => ({
         console.warn(`Could not persist stock adjustment for ${sku}:`, err.message)
       );
     }
+  },
+
+  addProduct: async (productData) => {
+    const tempSku = productData.sku || (productData.barcode ? `SKU-${productData.barcode}` : `SKU-${Date.now()}`);
+    let newProd = {
+      sku: tempSku,
+      barcode: productData.barcode || '',
+      name: productData.name || 'Unregistered Product',
+      dept: productData.dept || 'fresh',
+      kind: productData.kind || 'std',
+      price: Number(productData.price) || 250,
+      tax: productData.tax || 'standard',
+      stock: Number(productData.stock ?? 100),
+      icon: productData.icon || '📦',
+      ...productData,
+      sku: tempSku,
+    };
+    set({ products: [newProd, ...get().products] });
+    logAudit('NEW_PRODUCT', `Added new product to catalog: ${newProd.name} (${newProd.sku})`);
+
+    try {
+      const saved = await apiCreateProduct(newProd);
+      if (saved && saved.sku) {
+        set({
+          products: get().products.map((p) => (p.sku === tempSku ? { ...p, ...saved } : p)),
+        });
+        return saved;
+      }
+    } catch (err) {
+      console.warn('Could not sync product to backend immediately:', err.message);
+    }
+    return newProd;
   },
 
   addCustomer: async (customerData) => {
