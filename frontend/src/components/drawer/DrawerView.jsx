@@ -807,7 +807,7 @@ export function DrawerView() {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '12px 16px', borderRadius: 12, color: '#1E40AF', fontSize: 13, fontWeight: 700 }}>
             <ShieldCheck size={20} style={{ flexShrink: 0, color: '#2563EB' }} />
-            <span>Vault drops require Manager PIN verification under Al-Fatah auditing policy.</span>
+            <span>Vault drops require Manager PIN verification under So-Sweet Bakers auditing policy.</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10 }}>
             <Button variant="ghost" onClick={() => setShowDropModal(false)} style={{ fontWeight: 800 }}>Cancel</Button>
@@ -846,7 +846,7 @@ export function DrawerView() {
       >
         <div className="thermal-z-report-paper">
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontWeight: 900, fontSize: 19, letterSpacing: 0.5 }}>AL-FATAH SUPERMARKET &amp; DEEP GRAVITY POS</div>
+            <div style={{ fontWeight: 900, fontSize: 19, letterSpacing: 0.5 }}>SO-SWEET BAKERS &amp; DEEP GRAVITY POS</div>
             <div style={{ fontSize: 12, fontWeight: 700, margin: '2px 0 4px', color: '#475569' }}>
               TIER-1 FBR FISCAL REGISTER &middot; SRO 288 COMPLIANT
             </div>

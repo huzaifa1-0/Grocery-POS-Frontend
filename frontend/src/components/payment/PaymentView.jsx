@@ -194,7 +194,7 @@ export function PaymentView() {
                 <h3 style={{ fontSize: 17, fontWeight: 900, color: '#0F172A', margin: 0 }}>
                   Customer Loyalty &amp; CRM Profile
                 </h3>
-                <span style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Al-Fatah VIP Rewards &amp; Tier Telemetry</span>
+                <span style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>So-Sweet Bakers VIP Rewards &amp; Tier Telemetry</span>
               </div>
             </div>
             {customer ? (
@@ -465,7 +465,7 @@ export function PaymentView() {
 
               {mode === 'gift' && (
                 <div style={{ background: '#FAF5FF', color: '#6B21A8', padding: 26, borderRadius: 20, border: '2px solid #E9D5FF', display: 'flex', flexDirection: 'column', gap: 14 }}>
-                  <div style={{ fontWeight: 900, fontSize: 17, color: '#581C87', textAlign: 'center' }}>Al-Fatah e-Gift Card Voucher Redemption</div>
+                  <div style={{ fontWeight: 900, fontSize: 17, color: '#581C87', textAlign: 'center' }}>So-Sweet Bakers e-Gift Card Voucher Redemption</div>
                   <div>
                     <label style={{ fontSize: 12.5, fontWeight: 800, color: '#6B21A8', marginBottom: 6, display: 'block' }}>Enter 12-Digit Voucher Serial Code:</label>
                     <div style={{ display: 'flex', gap: 10 }}>

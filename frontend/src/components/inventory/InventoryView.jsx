@@ -232,7 +232,7 @@ export function InventoryView() {
                   info('All store inventory levels are optimal (>15 units). No automated requisition required.');
                   return;
                 }
-                const supplierName = (suppliers || []).length > 0 ? suppliers[0].name : 'Al-Fatah Wholesale Distributor';
+                const supplierName = (suppliers || []).length > 0 ? suppliers[0].name : 'So-Sweet Wholesale Distributor';
                 createPurchaseOrder({ supplier: supplierName, items: lowStockItems, eta: '2 Days' });
                 success(`Created automated stock replenishment PO for ${lowStockItems.length} low-stock item(s) from ${supplierName}!`);
               }}
@@ -410,7 +410,7 @@ export function InventoryView() {
       <Modal
         isOpen={showSuppliersModal}
         onClose={() => setShowSuppliersModal(false)}
-        title="Authorized Al-Fatah Vendor Directory"
+        title="Authorized So-Sweet Vendor Directory"
         wide
         footer={<Button variant="primary" style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 24px', borderRadius: 99 }} onClick={() => setShowSuppliersModal(false)}>Close Vendor Log</Button>}
       >

@@ -6,8 +6,6 @@ import { fmt, fmt2 } from '../../utils/currency';
 import { Printer, Mail, CheckCircle2, ShieldCheck, ArrowRight } from 'lucide-react';
 import QRCode from 'react-qr-code';
 
-const LOGO_URL = "https://alfatah.pk/cdn/shop/files/logo_white_1.png";
-
 export function ReceiptModal({ isOpen, transaction, onClose, onNewSale }) {
   const { branch, employee, register } = useSessionStore();
 
@@ -63,12 +61,12 @@ export function ReceiptModal({ isOpen, transaction, onClose, onNewSale }) {
         >
           {/* HEADER */}
           <div style={{ textAlign: 'center', marginBottom: 14 }}>
-            <div style={{ fontWeight: 900, fontSize: 18, letterSpacing: 0.5 }}>AL-FATAH DEPARTMENTAL STORE</div>
+            <div style={{ fontWeight: 900, fontSize: 18, letterSpacing: 0.5 }}>SO-SWEET BAKERS STORE</div>
             <div style={{ fontSize: 11, marginTop: 2 }}>{branch?.name || 'Valencia Town'} &middot; {branch?.city || 'Lahore'}</div>
-            <div style={{ fontSize: 10 }}>UAN: 042-111-ALFATAH (253-282)</div>
+            <div style={{ fontSize: 10 }}>UAN: 042-111-SOSWEET (767-933)</div>
             <div style={{ fontSize: 10.5, fontWeight: 700, marginTop: 4 }}>STRN: 03-09-9999-881-23 &middot; NTN: 4392810-7</div>
             <div style={{ fontSize: 10, borderBottom: '1px dashed #444', paddingBottom: 8, marginTop: 4 }}>
-              POS ID: ALF-POS-{register || '01'} &middot; Cashier: {employee?.name || 'Ahmed'}
+              POS ID: SSB-POS-{register || '01'} &middot; Cashier: {employee?.name || 'Ahmed'}
             </div>
           </div>
 
@@ -166,9 +164,9 @@ export function ReceiptModal({ isOpen, transaction, onClose, onNewSale }) {
 
           {/* FOOTER */}
           <div style={{ textAlign: 'center', fontSize: 10, borderTop: '1px dashed #444', paddingTop: 10, marginTop: 12, color: '#555' }}>
-            <div>Thank you for shopping at Al-Fatah!</div>
+            <div>Thank you for shopping at So-Sweet Bakers!</div>
             <div>Exchange within 14 days with receipt (excluding food/groceries).</div>
-            <div>Shop Online: <b>www.alfatah.pk</b></div>
+            <div>Shop Online: <b>www.sosweetbakers.com</b></div>
           </div>
         </div>
       </div>

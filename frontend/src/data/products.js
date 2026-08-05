@@ -43,7 +43,7 @@ export const INITIAL_PRODUCTS = [
   // ---- BEAUTY ----
   { sku: '8964400500011', barcode: '8964400500011', name: "L'Oreal Paris Shampoo 360ml", dept: 'beauty', kind: 'std', price: 890, tax: 'standard', icon: '\u{1F9F4}', stock: 70 },
   { sku: '8964400500099', barcode: '8964400500099', name: 'Maybelline Fit Me Foundation', dept: 'beauty', kind: 'std', price: 2100, tax: 'standard', icon: '\u{1F484}', stock: 35 },
-  { sku: '8964400500155', barcode: '8964400500155', name: 'Al-Fatah House Perfume 100ml', dept: 'beauty', kind: 'std', price: 1750, tax: 'standard', icon: '\u{1F338}', stock: 50 },
+  { sku: '8964400500155', barcode: '8964400500155', name: 'So-Sweet House Fragrance 100ml', dept: 'beauty', kind: 'std', price: 1750, tax: 'standard', icon: '\u{1F338}', stock: 50 },
   // ---- APPAREL / VARIANT (FR3 - size/colour matrix) ----
   {
     sku: 'APP-TH-POLO', barcode: '', name: 'Tommy Hilfiger Polo Shirt', dept: 'apparel', kind: 'variant', price: 6500, tax: 'standard', icon: '\u{1F455}', brand: 'Tommy Hilfiger',
@@ -61,17 +61,17 @@ export const INITIAL_PRODUCTS = [
     variantStock: { 'Indigo-30': 2, 'Indigo-32': 5, 'Indigo-34': 4, 'Indigo-36': 2, 'Indigo-38': 0, 'Black-30': 0, 'Black-32': 3, 'Black-34': 3, 'Black-36': 1, 'Black-38': 1 }
   },
   {
-    sku: 'APP-LADIES-KURTA', barcode: '', name: "Ladies Embroidered Kurta", dept: 'apparel', kind: 'variant', price: 3200, tax: 'standard', icon: '\u{1F457}', brand: "Al-Fatah Label",
+    sku: 'APP-LADIES-KURTA', barcode: '', name: "Ladies Embroidered Kurta", dept: 'apparel', kind: 'variant', price: 3200, tax: 'standard', icon: '\u{1F457}', brand: "So-Sweet Label",
     sizes: ['S', 'M', 'L', 'XL'], colors: ['Maroon', 'Mustard', 'Teal'],
     variantStock: { 'Maroon-S': 6, 'Maroon-M': 8, 'Maroon-L': 4, 'Maroon-XL': 2, 'Mustard-S': 3, 'Mustard-M': 0, 'Mustard-L': 5, 'Mustard-XL': 1, 'Teal-S': 4, 'Teal-M': 4, 'Teal-L': 0, 'Teal-XL': 0 }
   },
   {
-    sku: 'APP-KIDS-SET', barcode: '', name: 'Kids Nightwear Set', dept: 'apparel', kind: 'variant', price: 1450, tax: 'standard', icon: '\u{1F9F8}', brand: "Al-Fatah Kids",
+    sku: 'APP-KIDS-SET', barcode: '', name: 'Kids Nightwear Set', dept: 'apparel', kind: 'variant', price: 1450, tax: 'standard', icon: '\u{1F9F8}', brand: "So-Sweet Kids",
     sizes: ['2-3Y', '4-5Y', '6-7Y', '8-9Y'], colors: ['Blue', 'Pink'],
     variantStock: { 'Blue-2-3Y': 5, 'Blue-4-5Y': 5, 'Blue-6-7Y': 3, 'Blue-8-9Y': 0, 'Pink-2-3Y': 4, 'Pink-4-5Y': 0, 'Pink-6-7Y': 4, 'Pink-8-9Y': 2 }
   },
   {
-    sku: 'APP-SHOES-01', barcode: '', name: "Men's Casual Sneakers", dept: 'apparel', kind: 'variant', price: 5400, tax: 'standard', icon: '\u{1F45F}', brand: 'Al-Fatah Footwear',
+    sku: 'APP-SHOES-01', barcode: '', name: "Men's Casual Sneakers", dept: 'apparel', kind: 'variant', price: 5400, tax: 'standard', icon: '\u{1F45F}', brand: 'So-Sweet Footwear',
     sizes: ['40', '41', '42', '43', '44'], colors: ['White', 'Black'],
     variantStock: { 'White-40': 2, 'White-41': 3, 'White-42': 4, 'White-43': 2, 'White-44': 0, 'Black-40': 1, 'Black-41': 0, 'Black-42': 3, 'Black-43': 2, 'Black-44': 1 }
   },

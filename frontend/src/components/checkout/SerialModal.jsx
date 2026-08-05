@@ -48,7 +48,7 @@ export function SerialModal({ isOpen, product, onClose, onConfirm }) {
             <div className="hstack gap-6" style={{ marginTop: 4 }}>
               <ShieldCheck size={16} style={{ color: 'var(--af-green)' }} />
               <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--af-green)' }}>
-                {product.warrantyMonths || 12}-Month Official Al-Fatah Warranty Included
+                {product.warrantyMonths || 12}-Month Official So-Sweet Warranty Included
               </span>
             </div>
           </div>

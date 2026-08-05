@@ -6,8 +6,6 @@ import { MapPin, User, Mail, Lock, ArrowLeft, ShieldCheck } from 'lucide-react';
 // Import the local POS checkout image asset for the left banner
 import leftsidePosImg from '../assets/leftside-POS-image.jpg';
 
-const LOGO_URL = "https://alfatah.pk/cdn/shop/files/logo_white_1.png";
-
 export function LoginLayout() {
   const {
     branches,
@@ -45,7 +43,7 @@ export function LoginLayout() {
         <div className="login-image-column">
           <img
             src={leftsidePosImg}
-            alt="Al-Fatah Supermarket POS Checkout"
+            alt="So-Sweet Bakers POS Checkout"
             className="login-image-banner"
           />
           <div
@@ -66,7 +64,7 @@ export function LoginLayout() {
               Seamless Point of Sale &amp; Enterprise Retail Checkout.
             </div>
             <div style={{ fontSize: 14.5, color: '#CBD5E1', marginTop: 8, fontWeight: 500 }}>
-              Al-Fatah Departmental Store &middot; Fast, reliable omnichannel processing.
+              So-Sweet Bakers &middot; Fast, reliable omnichannel processing.
             </div>
           </div>
         </div>
@@ -77,23 +75,12 @@ export function LoginLayout() {
             
             {/* BRAND LOGO HEADER */}
             <div className="login-header">
-              <div style={{ marginBottom: 4, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <img
-                  src={LOGO_URL}
-                  alt="Al-Fatah"
-                  style={{
-                    height: 56,
-                    objectFit: 'contain',
-                    // CSS Filter converting white PNG to Al-Fatah Brand Crimson Red (#C8102E)
-                    filter: 'brightness(0) saturate(100%) invert(14%) sepia(87%) saturate(6012%) hue-rotate(346deg) brightness(91%) contrast(97%)'
-                  }}
-                  onError={(e) => {
-                    e.target.style.display = 'none';
-                    if (e.target.nextSibling) e.target.nextSibling.style.display = 'block';
-                  }}
-                />
-                <div className="fallback-text-logo" style={{ display: 'none', fontWeight: 900, fontSize: 32, color: 'var(--af-red-dark)' }}>
-                  AL-FATAH
+              <div style={{ marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+                <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--af-red)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, boxShadow: '0 4px 12px rgba(200, 16, 46, 0.25)' }}>
+                  🍰
+                </div>
+                <div style={{ fontWeight: 900, fontSize: 30, color: 'var(--af-red-dark)', letterSpacing: '-0.5px' }}>
+                  So-Sweet Bakers
                 </div>
               </div>
               <div className="login-subhead">Point Of Sale</div>
@@ -242,7 +229,7 @@ export function LoginLayout() {
                           </div>
                           <div>
                             <div className="title">{emp.name}</div>
-                            <div className="sub">{emp.id}@alfatah.pk &middot; {emp.role}</div>
+                            <div className="sub">{emp.id}@sosweetbakers.com &middot; {emp.role}</div>
                           </div>
                         </div>
                         <Mail size={20} className="login-input-icon" />
@@ -260,7 +247,7 @@ export function LoginLayout() {
                 <div className="login-input-row" style={{ cursor: 'default', background: '#F8FAFC', padding: '12px 18px', borderColor: '#CBD5E1' }}>
                   <div>
                     <div className="sub" style={{ margin: 0, fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: '#64748B' }}>Selected Account</div>
-                    <div className="title" style={{ fontSize: 15, marginTop: 2 }}>{pendingEmployee.name} ({pendingEmployee.id}@alfatah.pk)</div>
+                    <div className="title" style={{ fontSize: 15, marginTop: 2 }}>{pendingEmployee.name} ({pendingEmployee.id}@sosweetbakers.com)</div>
                   </div>
                   <User size={20} style={{ color: 'var(--af-red)' }} />
                 </div>
@@ -316,7 +303,7 @@ export function LoginLayout() {
             {/* FOOTER CALL TO ACTION & SYSTEM BOOTSTRAP */}
             <div style={{ marginTop: 24, textAlign: 'center' }}>
               <div className="login-footer-link" style={{ marginBottom: 12 }}>
-                New to Al-Fatah? <b>Contact Store Admin / HR</b>
+                New to So-Sweet Bakers? <b>Contact Store Admin / HR</b>
               </div>
               <button
                 type="button"

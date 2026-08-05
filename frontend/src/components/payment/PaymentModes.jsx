@@ -7,7 +7,7 @@ export function PaymentModes({ selected, onChange }) {
     { id: 'card', label: 'Debit / Credit Card', desc: 'EMV Contactless Terminal', icon: CreditCard, color: '#2563EB', bg: '#EFF6FF' },
     { id: 'qr', label: 'Raast & Mobile QR', desc: 'EasyPaisa & JazzCash Scan', icon: QrCode, color: '#0284C7', bg: '#F0F9FF' },
     { id: 'loyalty', label: 'VIP Loyalty Points', desc: 'Redeem Rewards Balance', icon: Star, color: '#D97706', bg: '#FFFBEB' },
-    { id: 'gift', label: 'Gift Card Voucher', desc: 'Al-Fatah e-Gift Code', icon: Gift, color: '#9333EA', bg: '#FAF5FF' },
+    { id: 'gift', label: 'Gift Card Voucher', desc: 'So-Sweet e-Gift Code', icon: Gift, color: '#9333EA', bg: '#FAF5FF' },
     { id: 'split', label: 'Split Multi-Tender', desc: 'Combine Cash, Card & Points', icon: Split, color: '#E11D48', bg: '#FFF1F2' },
   ];
 

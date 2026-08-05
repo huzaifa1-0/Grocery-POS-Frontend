@@ -125,7 +125,7 @@ export function MobileScannerView() {
           </div>
           <div>
             <h1 style={{ fontSize: 18, fontWeight: 900, margin: 0, letterSpacing: '-0.3px', color: '#F8FAFC' }}>
-              Al-Fatah Scanner Gun
+              So-Sweet Scanner Gun
             </h1>
             <span style={{ fontSize: 12, color: '#94A3B8', fontWeight: 600 }}>Mobile Companion Socket Terminal</span>
           </div>

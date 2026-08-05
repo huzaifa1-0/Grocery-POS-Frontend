@@ -31,8 +31,6 @@ import {
   X
 } from 'lucide-react';
 
-const LOGO_URL = "https://alfatah.pk/cdn/shop/files/logo_white_1.png";
-
 export function AppShell() {
   const { branch, register, employee, logout } = useSessionStore();
   const { online, toggleOnline, fbrQueue } = useNetworkStore();
@@ -77,16 +75,9 @@ export function AppShell() {
         >
           {isMobileMenuOpen ? <X size={22} style={{ color: 'var(--af-red)' }} /> : <Menu size={22} style={{ color: '#475569' }} />}
         </button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <img
-            src={LOGO_URL}
-            alt="Al-Fatah"
-            style={{
-              height: 22,
-              objectFit: 'contain',
-              filter: 'brightness(0) saturate(100%) invert(14%) sepia(87%) saturate(6012%) hue-rotate(346deg) brightness(91%) contrast(97%)'
-            }}
-          />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontSize: 18 }}>🍰</span>
+          <span style={{ fontWeight: 900, fontSize: 15, color: 'var(--af-red)', letterSpacing: '-0.3px' }}>So-Sweet Bakers</span>
         </div>
         <div style={{ background: 'rgba(200, 16, 46, 0.08)', color: 'var(--af-red)', padding: '4px 10px', borderRadius: 99, fontSize: 11, fontWeight: 900 }}>
           REG #{register || 1}
@@ -103,17 +94,11 @@ export function AppShell() {
         <div>
           {/* BRAND LOGO HEADER */}
           <div className="sidenav-brand-header" onClick={() => { window.location.reload(); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }} title="Reload POS System">
-            <div className="brand-logo-box">
-              <img
-                src={LOGO_URL}
-                alt="Al-Fatah"
-                style={{
-                  height: 32,
-                  objectFit: 'contain',
-                  filter: 'brightness(0) saturate(100%) invert(14%) sepia(87%) saturate(6012%) hue-rotate(346deg) brightness(91%) contrast(97%)'
-                }}
-                onError={(e) => { e.target.style.display = 'none'; }}
-              />
+            <div className="brand-logo-box" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--af-red)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, boxShadow: '0 4px 12px rgba(200, 16, 46, 0.25)', flexShrink: 0 }}>
+                🍰
+              </div>
+              <span style={{ fontWeight: 900, fontSize: 19, color: 'var(--af-red)', letterSpacing: '-0.5px', whiteSpace: 'nowrap' }}>So-Sweet Bakers</span>
             </div>
             {/* Close button inside sidebar on mobile */}
             <button
