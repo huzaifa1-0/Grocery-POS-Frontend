@@ -315,13 +315,12 @@ export function ReportsView() {
             <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0 }}>
               Sales Analytics &amp; FBR Fiscal Audit Tower
             </h2>
-            <p className="muted" style={{ fontSize: 13.5, margin: 0, fontWeight: 600 }}>
-              Real-time branch KPI yield monitoring, multi-timeframe Recharts volume insights, and digital FBR SRO 288 receipt verification
-            </p>
           </div>
+
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+
           <Button
             variant="outline"
             icon={Download}
@@ -742,11 +741,7 @@ export function ReportsView() {
                     </div>
                   </div>
 
-                  {/* TIMESTAMP */}
-                  <div className="audit-col">
-                    <span className="audit-col-label">Timestamp</span>
-                    <span className="audit-col-val">{dateStr} &bull; {timeStr}</span>
-                  </div>
+
 
                   {/* CASHIER */}
                   <div className="audit-col">

@@ -31,7 +31,7 @@ export function ScanBar({ onSelectProduct }) {
   };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexShrink: 0 }}>
+    <div className="scanbar-container">
       
       {/* WIDE ROUNDED SEARCH BAR (FASTCART DESIGN) */}
       <div className="header-search-box" style={{ flex: 1, height: 52, background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderRadius: 18, padding: '0 20px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: '0 4px 18px rgba(15,23,42,0.02)' }}>
@@ -39,7 +39,7 @@ export function ScanBar({ onSelectProduct }) {
         <input
           type="text"
           style={{ border: 'none', background: 'transparent', width: '100%', fontSize: 15, fontWeight: 600, color: '#0F172A', outline: 'none' }}
-          placeholder="Search here by product name, PLU code, barcode, or SKU..."
+          placeholder="Search products..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -47,7 +47,7 @@ export function ScanBar({ onSelectProduct }) {
       </div>
 
       {/* QUICK SIMULATED SCAN / WEIGH PILLES IN RED & GOLD */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+      <div className="scanbar-buttons">
         <button
           type="button"
           onClick={() => testQuickScan('8964000101234')}
@@ -61,7 +61,8 @@ export function ScanBar({ onSelectProduct }) {
           onMouseOut={(e) => e.currentTarget.style.background = 'var(--af-red)'}
         >
           <Barcode size={19} />
-          <span>Scan Barcode (Olpers)</span>
+          <span className="btn-label-desktop">Scan Barcode (Olpers)</span>
+          <span className="btn-label-mobile">Scan</span>
         </button>
 
         <button
@@ -77,9 +78,12 @@ export function ScanBar({ onSelectProduct }) {
           onMouseOut={(e) => { e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.background = '#FFFFFF'; e.currentTarget.style.color = '#0F172A'; }}
         >
           <Scale size={18} style={{ color: 'var(--af-gold)' }} />
-          <span>Weigh Produce (PLU 4011)</span>
+          <span className="btn-label-desktop">Weigh Produce (PLU 4011)</span>
+          <span className="btn-label-mobile">Weigh</span>
         </button>
       </div>
+
+
 
     </div>
   );

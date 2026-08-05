@@ -10,12 +10,16 @@ export const useCartStore = create(
       customer: null,
       discount: null, // { type: 'pct'|'fixed', val: 10 }
       coupon: null,   // 'EID-MUBARAK'
+      fulfillment: 'pickup', // 'delivery' | 'pickup' | 'collect'
+      paymentOnDelivery: false, // true = COD (only relevant when fulfillment === 'delivery')
       heldOrders: [],
       activeDept: 'all',
       search: '',
 
       setActiveDept: (dept) => set({ activeDept: dept }),
       setSearch: (search) => set({ search }),
+      setFulfillment: (mode) => set({ fulfillment: mode }),
+      setPaymentOnDelivery: (val) => set({ paymentOnDelivery: val }),
 
       addLine: (product, qty = 1, variant = null, serial = null) => {
         const currentLines = [...get().lines];
@@ -150,7 +154,7 @@ export const useCartStore = create(
         return true;
       },
 
-      clearCart: () => set({ lines: [], customer: null, discount: null, coupon: null }),
+      clearCart: () => set({ lines: [], customer: null, discount: null, coupon: null, fulfillment: 'pickup', paymentOnDelivery: false }),
     }),
     {
       name: 'af-pos-cart-storage',
@@ -159,6 +163,8 @@ export const useCartStore = create(
         customer: state.customer,
         discount: state.discount,
         coupon: state.coupon,
+        fulfillment: state.fulfillment,
+        paymentOnDelivery: state.paymentOnDelivery,
         heldOrders: state.heldOrders,
       }),
     }

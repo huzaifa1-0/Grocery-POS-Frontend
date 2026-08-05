@@ -27,7 +27,8 @@ import {
   Bell,
   User,
   Menu,
-  CheckCircle2
+  CheckCircle2,
+  X
 } from 'lucide-react';
 
 const LOGO_URL = "https://alfatah.pk/cdn/shop/files/logo_white_1.png";
@@ -41,6 +42,7 @@ export function AppShell() {
   const location = useLocation();
   const [clock, setClock] = useState(new Date().toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
   const [currentDate, setCurrentDate] = useState(new Date().toLocaleDateString('en-PK', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }));
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -63,13 +65,44 @@ export function AppShell() {
   ];
 
   return (
-    <div className="app-container">
+    <div className={`app-container ${isMobileMenuOpen ? 'mobile-menu-active' : ''}`}>
+
+      {/* MOBILE HEADER BAR */}
+      <div className="mobile-header-bar">
+        <button
+          type="button"
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          className="mobile-menu-toggle"
+          title="Toggle Navigation Menu"
+        >
+          {isMobileMenuOpen ? <X size={22} style={{ color: 'var(--af-red)' }} /> : <Menu size={22} style={{ color: '#475569' }} />}
+        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <img
+            src={LOGO_URL}
+            alt="Al-Fatah"
+            style={{
+              height: 22,
+              objectFit: 'contain',
+              filter: 'brightness(0) saturate(100%) invert(14%) sepia(87%) saturate(6012%) hue-rotate(346deg) brightness(91%) contrast(97%)'
+            }}
+          />
+        </div>
+        <div style={{ background: 'rgba(200, 16, 46, 0.08)', color: 'var(--af-red)', padding: '4px 10px', borderRadius: 99, fontSize: 11, fontWeight: 900 }}>
+          REG #{register || 1}
+        </div>
+      </div>
+
+      {/* MOBILE DRAWER OVERLAY */}
+      {isMobileMenuOpen && (
+        <div className="mobile-drawer-overlay" onClick={() => setIsMobileMenuOpen(false)} />
+      )}
 
       {/* LEFT NAVIGATION SIDEBAR CARD */}
-      <div className="sidenav-card-white">
+      <div className={`sidenav-card-white ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
         <div>
           {/* BRAND LOGO HEADER */}
-          <div className="sidenav-brand-header" onClick={() => navigate('/checkout')} style={{ cursor: 'pointer' }}>
+          <div className="sidenav-brand-header" onClick={() => { window.location.reload(); setIsMobileMenuOpen(false); }} style={{ cursor: 'pointer' }} title="Reload POS System">
             <div className="brand-logo-box">
               <img
                 src={LOGO_URL}
@@ -77,13 +110,20 @@ export function AppShell() {
                 style={{
                   height: 32,
                   objectFit: 'contain',
-                  // CSS Filter converting white PNG to Al-Fatah Brand Crimson Red (#C8102E)
                   filter: 'brightness(0) saturate(100%) invert(14%) sepia(87%) saturate(6012%) hue-rotate(346deg) brightness(91%) contrast(97%)'
                 }}
                 onError={(e) => { e.target.style.display = 'none'; }}
               />
             </div>
-            <Menu size={20} style={{ color: '#64748B' }} />
+            {/* Close button inside sidebar on mobile */}
+            <button
+              type="button"
+              className="mobile-close-btn"
+              onClick={(e) => { e.stopPropagation(); setIsMobileMenuOpen(false); }}
+              style={{ display: 'none', background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}
+            >
+              <X size={18} style={{ color: '#64748B' }} />
+            </button>
           </div>
 
           {/* STORE BRANCH LOCATION CARD BOX */}
@@ -101,7 +141,6 @@ export function AppShell() {
                 </div>
               </div>
             </div>
-            <ChevronDown size={16} style={{ color: '#94A3B8', flexShrink: 0 }} />
           </div>
 
           {/* NAVIGATION PILLS LIST */}
@@ -113,7 +152,7 @@ export function AppShell() {
                 <div
                   key={item.path}
                   className={`nav-pill-btn ${isActive ? 'active' : ''}`}
-                  onClick={() => navigate(item.path)}
+                  onClick={() => { navigate(item.path); setIsMobileMenuOpen(false); }}
                 >
                   <div className="left-grp">
                     <Icon size={19} strokeWidth={2.2} />
@@ -130,7 +169,7 @@ export function AppShell() {
         <div className="sidenav-footer-controls">
 
           {/* FBR ONLINE / OFFLINE TOGGLE CHIP */}
-          <div className="sidenav-status-chip" onClick={toggleOnline} title="Click to test real-time online / offline FBR switching">
+          <div className="sidenav-status-chip" onClick={() => { toggleOnline(); setIsMobileMenuOpen(false); }} title="Click to test real-time online / offline FBR switching">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {online ? (
                 <>
@@ -148,7 +187,7 @@ export function AppShell() {
           </div>
 
           {/* BILINGUAL EN/UR DUO TOGGLE CHIP */}
-          <div className="sidenav-status-chip" onClick={toggleLang} title="Switch Interface Language (English / Urdu)">
+          <div className="sidenav-status-chip" onClick={() => { toggleLang(); setIsMobileMenuOpen(false); }} title="Switch Interface Language (English / Urdu)">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Globe size={16} style={{ color: 'var(--af-gold)' }} />
               <span>{lang === 'en' ? 'EN / English' : 'UR / اردو'}</span>
@@ -157,7 +196,7 @@ export function AppShell() {
           </div>
 
           {/* LOG OUT BUTTON PILL */}
-          <div className="logout-btn-pill" onClick={logout} title="Sign Out of Register Console">
+          <div className="logout-btn-pill" onClick={() => { logout(); setIsMobileMenuOpen(false); }} title="Sign Out of Register Console">
             <span>Log Out</span>
             <LogOut size={17} strokeWidth={2.4} />
           </div>

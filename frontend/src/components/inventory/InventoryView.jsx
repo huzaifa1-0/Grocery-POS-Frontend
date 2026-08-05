@@ -71,13 +71,12 @@ export function InventoryView() {
             <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0 }}>
               Inventory Vault &amp; Supply Chain Monitor
             </h2>
-            <p className="muted" style={{ fontSize: 13.5, margin: 0, fontWeight: 600 }}>
-              Real-time multi-branch stock tracking, automated supplier PO receiving, and instant expiry waste disposal
-            </p>
           </div>
+
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+
           <Button 
             variant="outline" 
             icon={RefreshCw}
@@ -109,7 +108,8 @@ export function InventoryView() {
             </h3>
 
             {/* LIVE CATALOG SEARCH FILTER */}
-            <div style={{ position: 'relative', width: 340 }}>
+            <div style={{ position: 'relative', width: '100%', maxWidth: 340 }}>
+
               <Search size={16} style={{ position: 'absolute', left: 14, top: 13, color: '#94A3B8' }} />
               <input
                 type="text"
@@ -157,13 +157,7 @@ export function InventoryView() {
                       </span>
                     </div>
 
-                    {/* COL 3: LAST RESTOCKED */}
-                    <div className="inv-col-stat">
-                      <span className="inv-col-label">Last Restocked</span>
-                      <span className="inv-col-value" style={{ fontSize: 13.5, color: '#475569', fontWeight: 800 }}>
-                        {getLastRestockedText(idx)}
-                      </span>
-                    </div>
+
 
                     {/* COL 4: STATUS DOT BADGE */}
                     <div>

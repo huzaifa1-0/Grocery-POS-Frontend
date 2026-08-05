@@ -8,7 +8,7 @@ import { VariantModal } from './VariantModal';
 import { SerialModal } from './SerialModal';
 import { Inbox } from 'lucide-react';
 
-export function ProductGrid() {
+export function ProductGrid({ brandFilter = 'all', sortBy = 'default' }) {
   const { products } = useCatalogStore();
   const { activeDept, search, addLine } = useCartStore();
   const { success } = useToast();
@@ -17,16 +17,24 @@ export function ProductGrid() {
   const [variantProduct, setVariantProduct] = useState(null);
   const [serialProduct, setSerialProduct] = useState(null);
 
-  // Filter products by department and search query
-  const filtered = products.filter((p) => {
+  // Filter products by department, search and brand
+  let filtered = products.filter((p) => {
     const matchesDept = activeDept === 'all' || p.dept === activeDept;
     const matchesSearch =
       !search.trim() ||
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       p.sku.toLowerCase().includes(search.toLowerCase()) ||
       (p.barcode && p.barcode.includes(search));
-    return matchesDept && matchesSearch;
+    const matchesBrand = brandFilter === 'all' || p.brand === brandFilter;
+    return matchesDept && matchesSearch && matchesBrand;
   });
+
+  // Sort
+  if (sortBy === 'name_asc')   filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+  if (sortBy === 'name_desc')  filtered = [...filtered].sort((a, b) => b.name.localeCompare(a.name));
+  if (sortBy === 'price_asc')  filtered = [...filtered].sort((a, b) => a.price - b.price);
+  if (sortBy === 'price_desc') filtered = [...filtered].sort((a, b) => b.price - a.price);
+  if (sortBy === 'stock_asc')  filtered = [...filtered].sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0));
 
   const handleProductClick = (product) => {
     if (product.kind === 'weighed') {

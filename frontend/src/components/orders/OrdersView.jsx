@@ -71,11 +71,17 @@ export function OrdersView() {
     setCheckedItems(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Simulated Payment Tags helper
+  // Payment tag — uses stored paymentMethod for new POS orders, falls back to heuristic for legacy
   const getPaymentTag = (order) => {
+    if (order.paymentMethod === 'Cash on Delivery (COD)') return { label: 'Cash on Delivery (COD)', bg: '#EFF6FF', color: '#1E40AF', dot: '#3B82F6' };
+    if (order.paymentMethod === 'Cash') return { label: 'Cash (In-store)', bg: '#F0FDF4', color: '#166534', dot: '#22C55E' };
+    if (order.paymentMethod === 'EMV Credit Card') return { label: 'Card / POS Terminal', bg: '#EFF6FF', color: '#1E40AF', dot: '#3B82F6' };
+    if (order.paymentMethod === 'JazzCash / Raast QR') return { label: 'JazzCash / Raast QR', bg: '#FEE2E2', color: '#991B1B', dot: '#EF4444' };
+    if (order.paymentMethod) return { label: order.paymentMethod, bg: '#F1F5F9', color: '#334155', dot: '#64748B' };
+    // Legacy static orders fallback
     if (order.id === 'ORD-70014') return { label: 'Online Visa Paid', bg: '#DCFCE7', color: '#166534', dot: '#22C55E' };
     if (order.id === 'ORD-70012') return { label: 'JazzCash Digital', bg: '#FEE2E2', color: '#991B1B', dot: '#EF4444' };
-    if (order.channel === 'pickup') return { label: 'Pay at Counter (POS)', bg: '#FEF3C7', color: '#92400E', dot: '#F59E0B' };
+    if (order.channel === 'pickup' || order.channel === 'collect') return { label: 'Pay at Counter (POS)', bg: '#FEF3C7', color: '#92400E', dot: '#F59E0B' };
     return { label: 'Cash on Delivery (COD)', bg: '#EFF6FF', color: '#1E40AF', dot: '#3B82F6' };
   };
 
@@ -118,9 +124,9 @@ export function OrdersView() {
 
   // Dynamic SLA compliance wave charts and metrics for Chart 2
   const slaMetrics = {
-    "Delivery vs Pickup": { pct: "98.4%", time: "14 Mins", curve: "M 10,110 C 70,110 80,50 140,50 C 200,50 200,80 260,80 C 320,80 320,30 380,30 C 430,30 430,60 480,60", dotY: 30 },
-    "Express vs Standard": { pct: "99.2%", time: "9 Mins", curve: "M 10,120 C 70,120 80,40 140,40 C 200,40 200,90 260,90 C 320,90 320,20 380,20 C 430,20 430,45 480,45", dotY: 20 },
-    "Branch Val vs DHA": { pct: "96.7%", time: "19 Mins", curve: "M 10,100 C 70,100 80,65 140,65 C 200,65 200,75 260,75 C 320,75 320,35 380,35 C 430,35 430,70 480,70", dotY: 35 },
+    "Delivery vs Pickup": { pct: "98.4%", time: "14 Mins", curve: "M 10,63 C 70,63 80,29 140,29 C 200,29 200,46 260,46 C 320,46 320,17 380,17 C 430,17 430,34 480,34", dotY: 17 },
+    "Express vs Standard": { pct: "99.2%", time: "9 Mins", curve: "M 10,69 C 70,69 80,23 140,23 C 200,23 200,51 260,51 C 320,51 320,11 380,11 C 430,11 430,26 480,26", dotY: 11 },
+    "Branch Val vs DHA": { pct: "96.7%", time: "19 Mins", curve: "M 10,57 C 70,57 80,37 140,37 C 200,37 200,43 260,43 C 320,43 320,20 380,20 C 430,20 430,40 480,40", dotY: 20 },
   };
   const currentSla = slaMetrics[velocityDimension] || slaMetrics["Delivery vs Pickup"];
 
@@ -137,37 +143,18 @@ export function OrdersView() {
             <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0 }}>
               Omnichannel Orders &amp; Fulfillment Tower
             </h2>
-            <p className="muted" style={{ fontSize: 13.5, margin: 0, fontWeight: 600 }}>
-              Real-time delivery logistics coordination, Click-&amp;-Collect counter management, and automated SLA escalation tracking
-            </p>
           </div>
+
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <Button 
-            variant="outline" 
-            icon={RefreshCw}
-            style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155' }}
-            onClick={() => info('Synchronized live eCommerce web catalog queue & WhatsApp ordering engine.')}
-          >
-            Sync Web Orders
-          </Button>
-          <Button 
-            variant="primary" 
-            icon={Printer}
-            style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 22px', borderRadius: 99 }}
-            onClick={() => success('Dispatched automated batch packing tags to warehouse thermal printers!')}
-          >
-            Print Daily Manifest
-          </Button>
-        </div>
       </div>
+
 
       {/* TOP ANALYTICS TWIN-CARDS ROW */}
       <div className="orders-analytics-grid">
         
         {/* CARD 1: FULFILLMENT STAGE PIPELINE & VELOCITY */}
-        <div className="analytics-card" style={{ background: '#FFFFFF', borderRadius: 24, padding: 24, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
+        <div className="analytics-card" style={{ background: '#FFFFFF', borderRadius: 20, padding: 16, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0F172A', margin: 0 }}>
@@ -210,54 +197,57 @@ export function OrdersView() {
           </div>
 
           {/* BAR CHART GRAPH DISPLAY */}
-          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 210, paddingTop: 20 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 28, paddingRight: 4 }}>
-              <span>35%</span>
-              <span>25%</span>
-              <span>15%</span>
-              <span>5%</span>
-              <span>0%</span>
-            </div>
+          <div className="analytics-scroll-container">
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 120, paddingTop: 10, minWidth: 480 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 16, paddingRight: 4 }}>
+                <span>35%</span>
+                <span>25%</span>
+                <span>15%</span>
+                <span>5%</span>
+                <span>0%</span>
+              </div>
 
-            <div style={{ flex: 1, display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '100%', paddingBottom: 6, borderBottom: '2px dotted #94A3B8', position: 'relative' }}>
-              {stageBars.map((b, idx) => {
-                const heightPx = (b.pct / 35) * 135;
-                return (
-                  <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
-                    <div 
-                      title={`${b.label}: ${b.pct}% of selected timeframe load`}
-                      style={{
-                        width: 46,
-                        height: Math.max(24, heightPx),
-                        background: b.active ? 'linear-gradient(180deg, var(--af-red) 0%, #E11D48 100%)' : '#E2E8F0',
-                        borderRadius: '8px 8px 4px 4px',
-                        transition: 'all 0.3s ease',
-                        cursor: 'pointer',
-                        boxShadow: b.active ? '0 8px 20px -4px rgba(200, 16, 46, 0.35)' : 'none',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-evenly',
-                        padding: '2px 0',
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.transform = 'scaleY(1.05)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; }}
-                    >
-                      {[1, 2, 3, 4].map((s) => (
-                        <div key={s} style={{ width: '100%', height: 1.5, background: '#FFFFFF', opacity: 0.4 }} />
-                      ))}
+              <div style={{ flex: 1, display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '100%', paddingBottom: 6, borderBottom: '2px dotted #94A3B8', position: 'relative' }}>
+                {stageBars.map((b, idx) => {
+                  const heightPx = (b.pct / 35) * 80;
+                  return (
+                    <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+                      <div 
+                        title={`${b.label}: ${b.pct}% of selected timeframe load`}
+                        style={{
+                          width: 46,
+                          height: Math.max(24, heightPx),
+                          background: b.active ? 'linear-gradient(180deg, var(--af-red) 0%, #E11D48 100%)' : '#E2E8F0',
+                          borderRadius: '8px 8px 4px 4px',
+                          transition: 'all 0.3s ease',
+                          cursor: 'pointer',
+                          boxShadow: b.active ? '0 8px 20px -4px rgba(200, 16, 46, 0.35)' : 'none',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-evenly',
+                          padding: '2px 0',
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.transform = 'scaleY(1.05)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; }}
+                      >
+                        {[1, 2, 3, 4].map((s) => (
+                          <div key={s} style={{ width: '100%', height: 1.5, background: '#FFFFFF', opacity: 0.4 }} />
+                        ))}
+                      </div>
+                      <span style={{ fontSize: 12.5, fontWeight: 800, color: b.active ? 'var(--af-red)' : '#475569', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        {b.label}
+                      </span>
                     </div>
-                    <span style={{ fontSize: 12.5, fontWeight: 800, color: b.active ? 'var(--af-red)' : '#475569', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                      {b.label}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
 
+
         {/* CARD 2: OMNICHANNEL CHANNEL SHARE & REVENUE SLA */}
-        <div className="analytics-card" style={{ background: '#FFFFFF', borderRadius: 24, padding: 24, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
+        <div className="analytics-card" style={{ background: '#FFFFFF', borderRadius: 20, padding: 16, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0F172A', margin: 0 }}>
@@ -300,36 +290,37 @@ export function OrdersView() {
           </div>
 
           {/* AREA WAVE CHART DISPLAY */}
-          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 210, paddingTop: 20 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 28, paddingRight: 4 }}>
-              <span>100%</span>
-              <span>80%</span>
-              <span>60%</span>
-              <span>40%</span>
-              <span>20%</span>
-            </div>
-
-            <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '2px dotted #94A3B8', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6 }}>
-              
-              {/* CALLOUT BADGE ABOVE SLA PEAK */}
-              <div style={{ position: 'absolute', top: 0, left: '72%', transform: 'translateX(-50%)', background: '#FEF2F2', border: '1.5px solid var(--af-red)', borderRadius: 12, padding: '6px 14px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-                <div style={{ fontSize: 11, fontWeight: 900, color: 'var(--af-red)' }}>SLA COMPLIANCE</div>
-                <div style={{ fontSize: 15, fontWeight: 900, color: '#0F172A' }}>{currentSla.pct} On-Time</div>
-                <div style={{ fontSize: 10, color: '#64748B', fontWeight: 700 }}>Avg Pick &amp; Pack: {currentSla.time}</div>
+          <div className="analytics-scroll-container">
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 155, paddingTop: 45, minWidth: 480 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 16, paddingRight: 4 }}>
+                <span>100%</span>
+                <span>80%</span>
+                <span>60%</span>
+                <span>40%</span>
+                <span>20%</span>
               </div>
 
-              <svg width="100%" height="140" viewBox="0 0 490 140" style={{ overflow: 'hidden', width: '100%' }}>
-                <defs>
-                  <linearGradient id="afSlaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--af-red)" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="var(--af-red)" stopOpacity="0.01" />
-                  </linearGradient>
-                </defs>
-                <path d={`${currentSla.curve} L 480,140 L 10,140 Z`} fill="url(#afSlaGrad)" />
-                <path d={currentSla.curve} fill="none" stroke="var(--af-red)" strokeWidth="3.5" strokeLinecap="round" />
-                <circle cx="380" cy={currentSla.dotY} r="6" fill="#FFFFFF" stroke="var(--af-red)" strokeWidth="3" />
-                <line x1="380" y1={currentSla.dotY + 6} x2="380" y2="140" stroke="var(--af-red)" strokeWidth="1.5" strokeDasharray="3 3" />
-              </svg>
+              <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '2px dotted #94A3B8', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6 }}>
+                
+                {/* CALLOUT BADGE ABOVE SLA PEAK */}
+                <div style={{ position: 'absolute', top: 10, left: '72%', transform: 'translateX(-50%)', background: '#FEF2F2', border: '1.5px solid var(--af-red)', borderRadius: 12, padding: '4px 10px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 10, fontWeight: 900, color: 'var(--af-red)' }}>SLA COMPLIANCE</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 900, color: '#0F172A' }}>{currentSla.pct} On-Time</div>
+                  <div style={{ fontSize: 9.5, color: '#64748B', fontWeight: 700 }}>Avg: {currentSla.time}</div>
+                </div>
+
+                <svg width="100%" height="80" viewBox="0 0 490 80" style={{ overflow: 'hidden', width: '100%' }}>
+                  <defs>
+                    <linearGradient id="afSlaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--af-red)" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="var(--af-red)" stopOpacity="0.01" />
+                    </linearGradient>
+                  </defs>
+                  <path d={`${currentSla.curve} L 480,80 L 10,80 Z`} fill="url(#afSlaGrad)" />
+                  <path d={currentSla.curve} fill="none" stroke="var(--af-red)" strokeWidth="3.5" strokeLinecap="round" />
+                  <circle cx="380" cy={currentSla.dotY} r="6" fill="#FFFFFF" stroke="var(--af-red)" strokeWidth="3" />
+                  <line x1="380" y1={currentSla.dotY + 6} x2="380" y2="80" stroke="var(--af-red)" strokeWidth="1.5" strokeDasharray="3 3" />
+                </svg>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, fontSize: 12, fontWeight: 800, color: '#475569', padding: '0 10px', zIndex: 2 }}>
                 <span>Web Store</span>
@@ -341,8 +332,10 @@ export function OrdersView() {
             </div>
           </div>
         </div>
+        </div>
 
       </div>
+
 
       {/* DUAL-COLUMN MASTER INVENTORY/ORDERS WORKSPACE GRID */}
       <div className="orders-main-grid">
@@ -366,27 +359,47 @@ export function OrdersView() {
               </div>
             </div>
 
-            {/* LIVE SEARCH FILTER INPUT */}
-            <div style={{ position: 'relative', width: 290, minWidth: 200, maxWidth: '100%' }}>
-              <Search size={16} style={{ position: 'absolute', left: 14, top: 12, color: '#94A3B8' }} />
-              <input
-                type="text"
-                className="input"
-                style={{ height: 40, paddingLeft: 38, borderRadius: 99, fontSize: 13, fontWeight: 600, background: '#F8FAFC', border: '1.5px solid #E2E8F0' }}
-                placeholder="Search ID, Customer, Phone, or Item..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+            {/* LIVE SEARCH FILTER INPUT & ACCESSIBLE QUEUE ACTIONS */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', minWidth: 200, maxWidth: '100%' }}>
+              <div style={{ position: 'relative', width: 220, minWidth: 150 }}>
+                <Search size={16} style={{ position: 'absolute', left: 14, top: 12, color: '#94A3B8' }} />
+                <input
+                  type="text"
+                  className="input"
+                  style={{ height: 40, paddingLeft: 38, borderRadius: 99, fontSize: 13, fontWeight: 600, background: '#F8FAFC', border: '1.5px solid #E2E8F0', width: '100%', boxSizing: 'border-box' }}
+                  placeholder="Search orders..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+
+              <Button 
+                variant="outline" 
+                icon={RefreshCw}
+                style={{ fontWeight: 800, padding: '10px 16px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155', fontSize: 12.5, height: 40 }}
+                onClick={() => info('Synchronized live eCommerce web catalog queue & WhatsApp ordering engine.')}
+              >
+                Sync
+              </Button>
+              <Button 
+                variant="primary" 
+                icon={Printer}
+                style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 16px', borderRadius: 99, fontSize: 12.5, height: 40 }}
+                onClick={() => success('Dispatched automated batch packing tags to warehouse thermal printers!')}
+              >
+                Print Manifest
+              </Button>
             </div>
+
           </div>
 
           {/* CHANNEL FILTER TAB STRIP */}
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', paddingTop: 4 }}>
+          <div className="orders-filter-tabs">
             {[
-              { id: 'all', label: `All Orders (${orders.length})`, icon: null },
-              { id: 'delivery', label: `Home Delivery (${orders.filter(o => o.channel==='delivery').length})`, icon: Truck },
-              { id: 'pickup', label: `Click & Collect (${orders.filter(o => o.channel==='pickup').length})`, icon: Package },
-              { id: 'urgent', label: `Urgent SLA (<15m)`, icon: AlertCircle, urgent: true },
+              { id: 'all', label: { desktop: `All Orders (${orders.length})`, mobile: `All (${orders.length})` }, icon: null },
+              { id: 'delivery', label: { desktop: `Home Delivery (${orders.filter(o => o.channel==='delivery').length})`, mobile: `Delivery (${orders.filter(o => o.channel==='delivery').length})` }, icon: Truck },
+              { id: 'pickup', label: { desktop: `Click & Collect (${orders.filter(o => o.channel==='pickup').length})`, mobile: `Collect (${orders.filter(o => o.channel==='pickup').length})` }, icon: Package },
+              { id: 'urgent', label: { desktop: `Urgent SLA (<15m)`, mobile: `Urgent (<15m)` }, icon: AlertCircle, urgent: true },
             ].map(tab => {
               const active = filter === tab.id;
               const Icon = tab.icon;
@@ -412,11 +425,13 @@ export function OrdersView() {
                   }}
                 >
                   {Icon && <Icon size={15} />}
-                  <span>{tab.label}</span>
+                  <span className="btn-label-desktop">{tab.label.desktop}</span>
+                  <span className="btn-label-mobile">{tab.label.mobile}</span>
                 </button>
               );
             })}
           </div>
+
 
           {/* HORIZONTAL ORDER ITEM PILLS FEED */}
           <div className="orders-items-feed" style={{ marginTop: 8 }}>
@@ -432,6 +447,7 @@ export function OrdersView() {
                 const isDone = order.status === 'completed';
                 const nextStage = getNextStage(order.channel, order.status);
                 const isDelivery = order.channel === 'delivery';
+                const isCollect = order.channel === 'collect';
                 const payTag = getPaymentTag(order);
                 const isSelected = selectedOrder && selectedOrder.id === order.id;
                 const isExpanded = !!expandedOrders[order.id];
@@ -440,7 +456,7 @@ export function OrdersView() {
                 return (
                   <div 
                     key={order.id} 
-                    className={`order-row-wrapper ${isDelivery ? 'channel-delivery' : 'channel-pickup'} ${isSelected ? 'active-row' : ''} ${isExpanded ? 'expanded' : ''}`}
+                    className={`order-row-wrapper ${isDelivery ? 'channel-delivery' : isCollect ? 'channel-collect' : 'channel-pickup'} ${isSelected ? 'active-row' : ''} ${isExpanded ? 'expanded' : ''}`}
                   >
                     {/* SUMMARY ROW (ALWAYS VISIBLE - CLEAN & COMPACT) */}
                     <div 
@@ -451,17 +467,17 @@ export function OrdersView() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, paddingRight: 6 }}>
                         <div 
                           className="order-icon-box"
-                          style={{ background: isDelivery ? '#EFF6FF' : '#FEF3C7', color: isDelivery ? '#2563EB' : '#D97706', flexShrink: 0 }}
+                          style={{ background: isDelivery ? '#EFF6FF' : isCollect ? '#FFFBEB' : '#FEF3C7', color: isDelivery ? '#2563EB' : isCollect ? '#D97706' : '#D97706', flexShrink: 0 }}
                         >
-                          {isDelivery ? <Truck size={22} strokeWidth={2.4} /> : <Package size={22} strokeWidth={2.4} />}
+                          {isDelivery ? <Truck size={22} strokeWidth={2.4} /> : isCollect ? <ShoppingBag size={22} strokeWidth={2.4} /> : <Package size={22} strokeWidth={2.4} />}
                         </div>
                         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                           <span style={{ fontWeight: 900, fontSize: 16, color: '#0F172A', whiteSpace: 'nowrap' }}>
                             #{order.id}
                           </span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: 10.5, fontWeight: 800, background: isDelivery ? '#DBEAFE' : '#FEF08A', color: isDelivery ? '#1E40AF' : '#854D0E', padding: '2px 8px', borderRadius: 99, whiteSpace: 'nowrap' }}>
-                              {isDelivery ? 'Delivery' : 'Pickup'}
+                            <span style={{ fontSize: 10.5, fontWeight: 800, background: isDelivery ? '#DBEAFE' : isCollect ? '#FEF3C7' : '#FEF08A', color: isDelivery ? '#1E40AF' : isCollect ? '#92400E' : '#854D0E', padding: '2px 8px', borderRadius: 99, whiteSpace: 'nowrap' }}>
+                              {isDelivery ? 'Delivery' : isCollect ? 'Collect' : 'Pickup'}
                             </span>
                             <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}>
                               <span style={{ color: '#94A3B8' }}>•</span>
