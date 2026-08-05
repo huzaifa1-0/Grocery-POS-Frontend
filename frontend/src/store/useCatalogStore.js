@@ -77,6 +77,47 @@ export const useCatalogStore = create((set, get) => ({
     }
   },
 
+  fetchProducts: async () => {
+    try {
+      const [apiDepts, apiProds] = await Promise.all([
+        apiGetDepartments().catch(() => null),
+        apiGetProducts().catch(() => null),
+      ]);
+      const updates = {};
+      if (apiDepts && Array.isArray(apiDepts) && apiDepts.length > 0) updates.departments = apiDepts;
+      if (apiProds && Array.isArray(apiProds) && apiProds.length > 0) updates.products = apiProds;
+      set(updates);
+    } catch (err) {
+      console.warn('Failed to fetch catalog products from API:', err.message);
+    }
+  },
+
+  fetchCustomers: async () => {
+    try {
+      const apiCusts = await apiGetCustomers().catch(() => null);
+      if (apiCusts && Array.isArray(apiCusts)) {
+        set({ customers: apiCusts });
+      }
+    } catch (err) {
+      console.warn('Failed to fetch customers from API:', err.message);
+    }
+  },
+
+  fetchSuppliersAndPOs: async () => {
+    try {
+      const [apiSupps, apiPOs] = await Promise.all([
+        apiGetSuppliers().catch(() => null),
+        apiGetPurchaseOrders().catch(() => null),
+      ]);
+      const updates = {};
+      if (apiSupps && Array.isArray(apiSupps)) updates.suppliers = apiSupps;
+      if (apiPOs && Array.isArray(apiPOs)) updates.purchaseOrders = apiPOs;
+      set(updates);
+    } catch (err) {
+      console.warn('Failed to fetch suppliers & purchase orders from API:', err.message);
+    }
+  },
+
   adjustStock: (sku, delta, reason = 'Sale') => {
     const next = get().products.map((p) => {
       if (p.sku === sku) {

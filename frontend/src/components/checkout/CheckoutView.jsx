@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ScanBar } from './ScanBar';
 import { DepartmentTabs } from './DepartmentTabs';
 import { ProductGrid } from './ProductGrid';
 import { CartPanel } from './CartPanel';
 import { useCartStore } from '../../store/useCartStore';
 import { useNetworkStore } from '../../store/useNetworkStore';
+import { useCatalogStore } from '../../store/useCatalogStore';
+import { useAdminStore } from '../../store/useAdminStore';
 import { ScaleModal } from './ScaleModal';
 import { VariantModal } from './VariantModal';
 import { SerialModal } from './SerialModal';
@@ -15,7 +17,14 @@ import { FileText, ChevronDown, CheckCircle, Clock, ArrowUpRight } from 'lucide-
 export function CheckoutView() {
   const { addLine, heldOrders } = useCartStore();
   const { transactions } = useNetworkStore();
+  const { fetchProducts } = useCatalogStore();
+  const { fetchPromotions } = useAdminStore();
   const { success, info } = useToast();
+
+  useEffect(() => {
+    if (fetchProducts) fetchProducts();
+    if (fetchPromotions) fetchPromotions();
+  }, [fetchProducts, fetchPromotions]);
 
   // Dialog handling when product is selected via scan bar or short keys
   const [scaleProduct, setScaleProduct] = useState(null);

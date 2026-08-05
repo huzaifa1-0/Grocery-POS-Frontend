@@ -10,8 +10,12 @@ import { fmt } from '../../utils/currency';
 import { Users, Gift, ShieldCheck, UserPlus, Search, Award, ChevronDown, Send, FileText, ArrowUpRight, TrendingUp } from 'lucide-react';
 
 export function CustomersView() {
-  const { customers, addCustomer } = useCatalogStore();
+  const { customers, addCustomer, fetchCustomers } = useCatalogStore();
   const { success, info } = useToast();
+
+  useEffect(() => {
+    if (fetchCustomers) fetchCustomers();
+  }, [fetchCustomers]);
 
   const [search, setSearch] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState(null);

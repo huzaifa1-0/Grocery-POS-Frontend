@@ -67,6 +67,18 @@ export const apiLogin = (branchId, employeeId, pin) =>
 export const apiGetBranches = () => request('/branches');
 export const apiGetEmployees = () => request('/employees');
 
+export const apiCreateBranch = (branchData) =>
+  request('/branches', {
+    method: 'POST',
+    body: JSON.stringify(branchData),
+  });
+
+export const apiCreateEmployee = (employeeData) =>
+  request('/employees', {
+    method: 'POST',
+    body: JSON.stringify(employeeData),
+  });
+
 // ---------------------------------------------------------------------------
 // 2. CATALOG & INVENTORY
 // ---------------------------------------------------------------------------
@@ -288,6 +300,12 @@ export const apiUpdateEmployeeStatus = (id, active, adminName = 'Administrator')
   request(`/employees/${encodeURIComponent(id)}/status`, {
     method: 'PATCH',
     body: JSON.stringify({ active, adminName }),
+  });
+
+export const apiUpdateEmployeeBranch = (id, branchId, adminName = 'Administrator') =>
+  request(`/employees/${encodeURIComponent(id)}/branch`, {
+    method: 'PATCH',
+    body: JSON.stringify({ branchId, adminName }),
   });
 
 export const apiGetAuditLogs = () => request('/audit-logs');

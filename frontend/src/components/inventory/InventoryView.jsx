@@ -7,7 +7,7 @@ import { fmt } from '../../utils/currency';
 import { Boxes, Truck, AlertTriangle, Search, CheckCircle, RefreshCw, Trash2, Package, Clock, ClipboardList, Users, ArrowUpRight, SlidersHorizontal, Sparkles } from 'lucide-react';
 
 export function InventoryView() {
-  const { products = [], suppliers = [], purchaseOrders = [], adjustStock, receivePurchaseOrder, fetchCatalog, addSupplier, createPurchaseOrder } = useCatalogStore();
+  const { products = [], suppliers = [], purchaseOrders = [], adjustStock, receivePurchaseOrder, fetchProducts, fetchSuppliersAndPOs, addSupplier, createPurchaseOrder } = useCatalogStore();
   const { success, error, info } = useToast();
 
   const [search, setSearch] = useState('');
@@ -21,8 +21,9 @@ export function InventoryView() {
   const [vendorLead, setVendorLead] = useState('5');
 
   useEffect(() => {
-    if (fetchCatalog) fetchCatalog();
-  }, [fetchCatalog]);
+    if (fetchProducts) fetchProducts();
+    if (fetchSuppliersAndPOs) fetchSuppliersAndPOs();
+  }, [fetchProducts, fetchSuppliersAndPOs]);
 
   const handleAddVendor = (e) => {
     e.preventDefault();
@@ -102,7 +103,8 @@ export function InventoryView() {
             icon={RefreshCw}
             style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155' }}
             onClick={() => {
-              fetchCatalog();
+              if (fetchProducts) fetchProducts();
+              if (fetchSuppliersAndPOs) fetchSuppliersAndPOs();
               info('Synchronized live EDI logistics shipment databases and inventory vaults from SQLite database.');
             }}
           >

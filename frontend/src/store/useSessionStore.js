@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import { BRANCHES } from '../data/branches';
 import { EMPLOYEES } from '../data/employees';
 import { logAudit } from '../utils/auditLogger';
-import { apiGetBranches, apiGetEmployees, apiLogin, setAuthToken } from '../services/api';
+import { apiGetBranches, apiGetEmployees, apiLogin, setAuthToken, apiCreateBranch } from '../services/api';
 
 export const useSessionStore = create(
   persist(
@@ -24,14 +24,38 @@ export const useSessionStore = create(
             apiGetBranches().catch(() => null),
             apiGetEmployees().catch(() => null),
           ]);
-          if (apiBranches && Array.isArray(apiBranches) && apiBranches.length > 0) {
+          if (apiBranches && Array.isArray(apiBranches)) {
             set({ branches: apiBranches });
           }
-          if (apiEmployees && Array.isArray(apiEmployees) && apiEmployees.length > 0) {
+          if (apiEmployees && Array.isArray(apiEmployees)) {
             set({ employees: apiEmployees });
           }
         } catch (err) {
           console.warn('Using offline static branches and employees fallback:', err.message);
+        }
+      },
+
+      addBranch: async (branchData) => {
+        try {
+          const created = await apiCreateBranch(branchData);
+          const next = [...get().branches, created || branchData];
+          set({ branches: next });
+          logAudit('BRANCH_REGISTRATION', `Registered new store location: ${branchData.name} (${branchData.city})`);
+          try { get().fetchSessionData(); } catch (e) {}
+          return created || branchData;
+        } catch (err) {
+          console.warn('Server failed to register branch, falling back to local state:', err.message);
+          const fallback = {
+            id: branchData.id || ('BR-' + Math.random().toString(36).substring(2, 6).toUpperCase()),
+            name: branchData.name,
+            city: branchData.city || 'Lahore',
+            format: branchData.format || 'Express',
+            registers: Number(branchData.registers) || 2,
+          };
+          const next = [...get().branches, fallback];
+          set({ branches: next });
+          logAudit('BRANCH_REGISTRATION', `Registered store location locally: ${fallback.name}`);
+          return fallback;
         }
       },
 
