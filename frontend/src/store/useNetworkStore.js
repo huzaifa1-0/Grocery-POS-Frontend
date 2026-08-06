@@ -5,35 +5,12 @@ import { apiCreateInvoice, apiGetInvoices, apiFlushFbrQueue } from '../services/
 export const useNetworkStore = create((set, get) => ({
   online: true,
   fbrQueue: [], // Offline invoices waiting for synchronization
-  transactions: [
-    {
-      inv: 'AF-INV-88210',
-      ts: Date.now() - 7200000,
-      cashier: 'Ayesha Raza',
-      branch: 'Valencia',
-      tenders: ['Cash'],
-      total: 3850,
-      tax: 587.29,
-      fbrStatus: 'SYNCED',
-      fbrInvoiceNumber: 'FBR-PK-981723-01'
-    },
-    {
-      inv: 'AF-INV-88211',
-      ts: Date.now() - 3600000,
-      cashier: 'Bilal Ahmed',
-      branch: 'Valencia',
-      tenders: ['Debit/Credit Card (EMV)'],
-      total: 12900,
-      tax: 1967.8,
-      fbrStatus: 'SYNCED',
-      fbrInvoiceNumber: 'FBR-PK-981723-02'
-    }
-  ],
+  transactions: [],
 
   fetchInvoices: async (branchId = '') => {
     try {
       const serverInvoices = await apiGetInvoices(branchId);
-      if (Array.isArray(serverInvoices) && serverInvoices.length > 0) {
+      if (Array.isArray(serverInvoices)) {
         const mapped = serverInvoices.map((inv) => ({
           inv: inv.inv,
           ts: new Date(inv.ts || inv.createdAt).getTime(),

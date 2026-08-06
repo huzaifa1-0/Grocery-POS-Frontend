@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { logAudit } from '../utils/auditLogger';
 import {
   apiGetDrawerSession,
+  apiGetDrawerShifts,
+  apiReopenDrawer,
   apiRecordPayout,
   apiRecordDrop,
   apiCloseDrawer,
@@ -10,6 +12,7 @@ import {
 
 export const useDrawerStore = create((set, get) => ({
   sessionId: null,
+  shifts: [],
   opened: true,
   openingFloat: 5000,
   expectedCash: 5000,
@@ -28,9 +31,9 @@ export const useDrawerStore = create((set, get) => ({
     coins: 0,
   },
 
-  fetchDrawerSession: async (branchId = 'BR-VAL', register = 1) => {
+  fetchDrawerSession: async (branchId = 'BR-VAL', register = 1, sessionId = null) => {
     try {
-      const session = await apiGetDrawerSession(branchId, register);
+      const session = await apiGetDrawerSession(branchId, register, sessionId);
       if (session && session.id) {
         const payouts = Array.isArray(session.payouts)
           ? session.payouts.map(p => ({
@@ -69,11 +72,22 @@ export const useDrawerStore = create((set, get) => ({
     }
   },
 
+  fetchShifts: async (branchId = 'BR-VAL', register = 1) => {
+    try {
+      const list = await apiGetDrawerShifts(branchId, register);
+      if (Array.isArray(list)) {
+        set({ shifts: list });
+      }
+    } catch (err) {
+      console.warn('Unable to fetch shifts from backend:', err.message);
+    }
+  },
+
   addCashSale: (amount) => {
     set({ expectedCash: get().expectedCash + Number(amount) });
   },
 
-  recordPayout: (reason, amount, authorizedBy) => {
+  recordPayout: (reason, amount, authorizedBy, pin = null) => {
     const val = Number(amount);
     if (isNaN(val) || val <= 0) return false;
 
@@ -87,14 +101,14 @@ export const useDrawerStore = create((set, get) => ({
     
     // Persist payout transaction to SQLite database
     const { sessionId } = get();
-    apiRecordPayout(sessionId || 'offline-session', reason, val, authorizedBy).catch((err) =>
+    apiRecordPayout(sessionId || 'offline-session', reason, val, authorizedBy, pin).catch((err) =>
       console.warn('Failed to record payout on server:', err.message)
     );
 
     return true;
   },
 
-  recordCashDrop: (amount, authorizedBy) => {
+  recordCashDrop: (amount, authorizedBy, pin = null) => {
     const val = Number(amount);
     if (isNaN(val) || val <= 0) return false;
 
@@ -107,7 +121,7 @@ export const useDrawerStore = create((set, get) => ({
 
     // Persist safe drop transaction to SQLite database
     const { sessionId } = get();
-    apiRecordDrop(sessionId || 'offline-session', val, authorizedBy).catch((err) =>
+    apiRecordDrop(sessionId || 'offline-session', val, authorizedBy, pin).catch((err) =>
       console.warn('Failed to record cash drop on server:', err.message)
     );
 
@@ -139,6 +153,22 @@ export const useDrawerStore = create((set, get) => ({
       apiCloseDrawer(sessionId, declaredCash).catch((err) =>
         console.warn('Failed to persist Z-Report closure on server:', err.message)
       );
+    }
+  },
+
+  reopenShift: async (pin = null, authorizedBy = 'Manager') => {
+    const { sessionId } = get();
+    try {
+      if (sessionId) {
+        await apiReopenDrawer(sessionId, pin);
+      }
+      set({ opened: true });
+      logAudit('DRAWER_REOPEN', `Reopened closed shift register (Authorized by: ${authorizedBy})`, authorizedBy);
+      return true;
+    } catch (err) {
+      console.warn('Failed to reopen shift on server:', err.message);
+      set({ opened: true });
+      return false;
     }
   },
 }));

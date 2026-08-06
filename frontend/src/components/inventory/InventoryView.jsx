@@ -4,15 +4,20 @@ import { useToast } from '../../hooks/useToast';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { fmt } from '../../utils/currency';
-import { Boxes, Truck, AlertTriangle, Search, CheckCircle, RefreshCw, Trash2, Package, Clock, ClipboardList, Users, ArrowUpRight, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Boxes, Truck, AlertTriangle, Search, CheckCircle, RefreshCw, Trash2, Package, Clock, ClipboardList, Users, ArrowUpRight, SlidersHorizontal, Sparkles, Plus } from 'lucide-react';
 
 export function InventoryView() {
-  const { products = [], suppliers = [], purchaseOrders = [], adjustStock, receivePurchaseOrder, fetchProducts, fetchSuppliersAndPOs, addSupplier, createPurchaseOrder } = useCatalogStore();
+  const { products = [], suppliers = [], purchaseOrders = [], wasteItems = [], adjustStock, receivePurchaseOrder, fetchProducts, fetchSuppliersAndPOs, addSupplier, createPurchaseOrder, addWasteItem, removeWasteItem } = useCatalogStore();
   const { success, error, info } = useToast();
 
   const [search, setSearch] = useState('');
   const [selectedProd, setSelectedProd] = useState(null);
   const [showSuppliersModal, setShowSuppliersModal] = useState(false);
+  const [showWasteModal, setShowWasteModal] = useState(false);
+  const [wasteSku, setWasteSku] = useState('');
+  const [wasteQty, setWasteQty] = useState('1');
+  const [wasteBatch, setWasteBatch] = useState('Check Daily Shelf Life');
+  const [wasteReason, setWasteReason] = useState('Expired / Damaged Item');
   const [adjDelta, setAdjDelta] = useState('10');
   const [adjReason, setAdjReason] = useState('Supplier Stock Replenishment');
   const [vendorName, setVendorName] = useState('');
@@ -44,11 +49,6 @@ export function InventoryView() {
       (p.barcode && p.barcode.includes(search))
   );
 
-  // Filter perishable/monitorable items for Expiry & Waste Management
-  const wasteMonitorItems = (products || []).filter(
-    (p, idx) => p.stock > 0 && (p.dept === 'dairy' || p.dept === 'beverages' || p.dept === 'grocery' || idx < 5)
-  ).slice(0, 6);
-
   const handleAdjust = () => {
     const delta = parseInt(adjDelta, 10);
     if (isNaN(delta) || delta === 0) return;
@@ -62,14 +62,42 @@ export function InventoryView() {
     success(`Received shipment for PO #${po.id}! Stock added to store inventory.`);
   };
 
-  const handleRemoveWaste = (e, item) => {
-    e.stopPropagation();
-    if (item.stock <= 0) {
-      error(`Cannot discard ${item.name}—stock is already zero.`);
+  const handleAddWasteRecord = (e) => {
+    e.preventDefault();
+    if (!wasteSku) {
+      error('Please select an inventory product.');
       return;
     }
-    adjustStock(item.sku, -1, 'Expired / Damaged Item Disposal');
-    success(`Removed 1 unit of ${item.name} for Expiry/Damaged Item Disposal!`);
+    const prod = (products || []).find((p) => p.sku === wasteSku);
+    if (!prod) {
+      error('Selected product not found in catalog.');
+      return;
+    }
+    const qty = parseInt(wasteQty, 10);
+    if (isNaN(qty) || qty <= 0) {
+      error('Please enter a valid quantity.');
+      return;
+    }
+    addWasteItem({
+      sku: prod.sku,
+      name: prod.name,
+      dept: prod.dept || 'grocery',
+      icon: prod.icon || '📦',
+      stock: qty,
+      unit: prod.unit || 'units',
+      batchNumber: wasteBatch.trim() || 'Check Daily Shelf Life',
+      reason: wasteReason.trim() || 'Expired / Damaged Item',
+    });
+    success(`Added ${prod.name} to Expiry & Waste Management monitor!`);
+    setShowWasteModal(false);
+    setWasteSku('');
+    setWasteQty('1');
+  };
+
+  const handleRemoveWaste = (e, item) => {
+    e.stopPropagation();
+    removeWasteItem(item.id, item.sku, item.name, item.stock || 1);
+    success(`Removed ${item.name} from monitor & deducted stock for disposal!`);
   };
 
   // Helper to simulate stable relative restock times like in the FastCart reference image
@@ -308,47 +336,96 @@ export function InventoryView() {
                 <AlertTriangle size={22} style={{ color: 'var(--af-red)' }} />
                 Expiry &amp; Waste Management
               </h3>
-              <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--af-red)', background: '#FEF2F2', padding: '4px 10px', borderRadius: 99 }}>
-                Perishable Monitor
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--af-red)', background: '#FEF2F2', padding: '4px 10px', borderRadius: 99 }}>
+                  Perishable Monitor
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (products && products.length > 0 && !wasteSku) {
+                      setWasteSku(products[0].sku);
+                    }
+                    setShowWasteModal(true);
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    background: 'var(--af-red)',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    borderRadius: 99,
+                    padding: '6px 14px',
+                    fontSize: 13,
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 8px rgba(220,38,38,0.25)'
+                  }}
+                >
+                  <Plus size={15} /> Add Item
+                </button>
+              </div>
             </div>
 
-            <div className="waste-items-feed">
-              {wasteMonitorItems.map((item, idx) => (
-                <div key={item.sku} className="waste-row-pill">
-                  <div className="inv-prod-info" style={{ width: '42%' }}>
-                    <div className="inv-prod-icon" style={{ width: 38, height: 38, fontSize: 18 }}>{item.icon}</div>
-                    <div className="inv-prod-details">
-                      <span className="inv-prod-name" style={{ fontSize: 14 }}>{item.name}</span>
-                      <span className="inv-prod-cat">{item.dept.toUpperCase()}</span>
+            <div className="waste-items-feed" style={{ minHeight: 160 }}>
+              {(!wasteItems || wasteItems.length === 0) ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '36px 20px', textAlign: 'center', background: '#F8FAFC', borderRadius: 16, border: '1.5px dashed #CBD5E1', margin: 10 }}>
+                  <Package size={40} style={{ color: '#94A3B8', marginBottom: 12 }} />
+                  <h4 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: '#334155' }}>No Perishables Monitored</h4>
+                  <p style={{ margin: '6px 0 16px 0', fontSize: 13, color: '#64748B', maxWidth: 360, lineHeight: 1.5 }}>
+                    Your Expiry &amp; Waste list is currently empty. Click <b>+ Add Item</b> to log products for expiry tracking or damaged stock disposal.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (products && products.length > 0 && !wasteSku) {
+                        setWasteSku(products[0].sku);
+                      }
+                      setShowWasteModal(true);
+                    }}
+                    style={{ background: '#FFFFFF', color: 'var(--af-red)', border: '1.5px solid var(--af-red)', borderRadius: 99, padding: '6px 18px', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}
+                  >
+                    + Log First Waste Record
+                  </button>
+                </div>
+              ) : (
+                wasteItems.map((item, idx) => (
+                  <div key={item.id || item.sku || idx} className="waste-row-pill">
+                    <div className="inv-prod-info" style={{ width: '42%' }}>
+                      <div className="inv-prod-icon" style={{ width: 38, height: 38, fontSize: 18 }}>{item.icon || '📦'}</div>
+                      <div className="inv-prod-details">
+                        <span className="inv-prod-name" style={{ fontSize: 14 }}>{item.name}</span>
+                        <span className="inv-prod-cat">{(item.dept || 'grocery').toUpperCase()}</span>
+                      </div>
+                    </div>
+
+                    <div className="inv-col-stat">
+                      <span className="inv-col-label">Monitored Qty</span>
+                      <span className="inv-col-value" style={{ fontSize: 14 }}>{item.stock} {item.unit || 'units'}</span>
+                    </div>
+
+                    <div className="inv-col-stat">
+                      <span className="inv-col-label">Batch Audit / Note</span>
+                      <span style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>
+                        {item.batchNumber || 'Check Daily Shelf Life'}
+                      </span>
+                    </div>
+
+                    <div>
+                      <button
+                        type="button"
+                        className="waste-remove-btn"
+                        onClick={(e) => handleRemoveWaste(e, item)}
+                        title="Dispose item from monitor and deduct from inventory stock"
+                      >
+                        <Trash2 size={14} />
+                        Remove
+                      </button>
                     </div>
                   </div>
-
-                  <div className="inv-col-stat">
-                    <span className="inv-col-label">In Stock</span>
-                    <span className="inv-col-value" style={{ fontSize: 14 }}>{item.stock} {item.unit || 'units'}</span>
-                  </div>
-
-                  <div className="inv-col-stat">
-                    <span className="inv-col-label">Batch Audit</span>
-                    <span style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>
-                      {idx % 2 === 0 ? 'Batch #EX-2026-08' : 'Check Daily Shelf Life'}
-                    </span>
-                  </div>
-
-                  <div>
-                    <button
-                      type="button"
-                      className="waste-remove-btn"
-                      onClick={(e) => handleRemoveWaste(e, item)}
-                      title="Instantly remove 1 unit for expired or damaged goods disposal"
-                    >
-                      <Trash2 size={14} />
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
 
@@ -488,6 +565,87 @@ export function InventoryView() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </Modal>
+
+      {/* ===================== ADD EXPIRY / WASTE ITEM MODAL ===================== */}
+      <Modal
+        isOpen={showWasteModal}
+        onClose={() => setShowWasteModal(false)}
+        title="Add Expiry or Waste Record"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setShowWasteModal(false)}>Cancel</Button>
+            <Button variant="primary" style={{ background: 'var(--af-red)', color: '#FFFFFF', fontWeight: 800, padding: '10px 24px', borderRadius: 99 }} onClick={handleAddWasteRecord}>
+              Add to Monitor
+            </Button>
+          </>
+        }
+      >
+        <div className="vstack gap-14" style={{ padding: '6px 0', width: 440, maxWidth: '100%' }}>
+          <div className="hstack gap-12" style={{ background: '#FEF2F2', padding: '12px 16px', borderRadius: 14, border: '1px solid #FECACA' }}>
+            <AlertTriangle size={24} style={{ color: 'var(--af-red)', flexShrink: 0 }} />
+            <div style={{ fontSize: 13, color: '#991B1B', fontWeight: 600, lineHeight: 1.4 }}>
+              Items added here are tracked under your perishable audit list. Clicking <b>Remove</b> in the list will dispose of the record and deduct the quantity from active stock.
+            </div>
+          </div>
+
+          <div className="vstack gap-6">
+            <label style={{ fontSize: 13, fontWeight: 800, color: '#1E293B' }}>Select Inventory Product</label>
+            <select
+              className="input"
+              value={wasteSku}
+              onChange={(e) => setWasteSku(e.target.value)}
+              style={{ height: 44, borderRadius: 12, fontWeight: 700, background: '#F8FAFC' }}
+            >
+              <option value="" disabled>-- Choose Product --</option>
+              {(products || []).map((p) => (
+                <option key={p.sku} value={p.sku}>
+                  {p.name} ({p.stock} in stock)
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="hstack gap-14" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div className="vstack gap-6">
+              <label style={{ fontSize: 13, fontWeight: 800, color: '#1E293B' }}>Quantity (Units)</label>
+              <input
+                type="number"
+                min="1"
+                className="input"
+                value={wasteQty}
+                onChange={(e) => setWasteQty(e.target.value)}
+                style={{ height: 44, borderRadius: 12, fontWeight: 700 }}
+              />
+            </div>
+            <div className="vstack gap-6">
+              <label style={{ fontSize: 13, fontWeight: 800, color: '#1E293B' }}>Batch Audit Note</label>
+              <input
+                type="text"
+                className="input"
+                placeholder="e.g., Batch #EX-2026-10"
+                value={wasteBatch}
+                onChange={(e) => setWasteBatch(e.target.value)}
+                style={{ height: 44, borderRadius: 12, fontWeight: 700 }}
+              />
+            </div>
+          </div>
+
+          <div className="vstack gap-6">
+            <label style={{ fontSize: 13, fontWeight: 800, color: '#1E293B' }}>Reason / Disposal Condition</label>
+            <select
+              className="input"
+              value={wasteReason}
+              onChange={(e) => setWasteReason(e.target.value)}
+              style={{ height: 44, borderRadius: 12, fontWeight: 700, background: '#F8FAFC' }}
+            >
+              <option value="Expired / Damaged Item">Expired / Damaged Item</option>
+              <option value="Near Shelf Life Limit">Near Shelf Life Limit (Monitor)</option>
+              <option value="Damaged in Packaging / Transit">Damaged in Packaging / Transit</option>
+              <option value="Store Manager Write-Off">Store Manager Write-Off</option>
+            </select>
           </div>
         </div>
       </Modal>

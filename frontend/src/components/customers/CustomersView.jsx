@@ -279,7 +279,7 @@ export function CustomersView() {
                 {/* CALLOUT BADGE POSITIONED OVER DYNAMIC PEAK */}
                 <div style={{ position: 'absolute', top: 5, left: `calc(${(peakX / 500) * 100}% - 55px)`, background: '#FFFFFF', border: '1.5px solid var(--af-red)', borderRadius: 10, padding: '8px 12px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center', minWidth: 110 }}>
                   <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--af-red)', marginBottom: 2 }}>{displayPeak.label}</div>
-                  <div style={{ fontSize: 14, fontWeight: 900, color: '#0F172A', marginBottom: 2 }}>Rs {fmt(displayPeak.value).replace('Rs ', '')}</div>
+                  <div style={{ fontSize: 14, fontWeight: 900, color: '#0F172A', marginBottom: 2 }}>{fmt(displayPeak.value)}</div>
                   <div style={{ fontSize: 9.5, color: '#64748B', fontWeight: 600 }}>{displayPeak.segment}</div>
                 </div>
 

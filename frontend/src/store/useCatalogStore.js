@@ -20,7 +20,10 @@ import {
   apiUpdatePOStatus,
   apiAdjustStock,
   apiUpdateCustomerLoyalty,
-  apiUpdateCustomer
+  apiUpdateCustomer,
+  apiGetWasteItems,
+  apiCreateWasteItem,
+  apiDeleteWasteItem
 } from '../services/api';
 
 export const useCatalogStore = create((set, get) => ({
@@ -30,17 +33,19 @@ export const useCatalogStore = create((set, get) => ({
   orders: [],
   suppliers: [],
   purchaseOrders: [],
+  wasteItems: [],
   isSynced: false,
 
   fetchCatalog: async () => {
     try {
-      const [apiDepts, apiProds, apiCusts, apiOrds, apiSupps, apiPOs] = await Promise.all([
+      const [apiDepts, apiProds, apiCusts, apiOrds, apiSupps, apiPOs, apiWaste] = await Promise.all([
         apiGetDepartments().catch(() => null),
         apiGetProducts().catch(() => null),
         apiGetCustomers().catch(() => null),
         apiGetOrders().catch(() => null),
         apiGetSuppliers().catch(() => null),
         apiGetPurchaseOrders().catch(() => null),
+        apiGetWasteItems().catch(() => null),
       ]);
       const updates = {};
       const excludedDepts = ['fresh', 'pet', 'apparel', 'home', 'electronics'];
@@ -71,6 +76,7 @@ export const useCatalogStore = create((set, get) => ({
       }
       if (apiSupps && Array.isArray(apiSupps)) updates.suppliers = apiSupps;
       if (apiPOs && Array.isArray(apiPOs)) updates.purchaseOrders = apiPOs;
+      if (apiWaste && Array.isArray(apiWaste)) updates.wasteItems = apiWaste;
 
       updates.isSynced = true;
       set(updates);
@@ -124,16 +130,57 @@ export const useCatalogStore = create((set, get) => ({
 
   fetchSuppliersAndPOs: async () => {
     try {
-      const [apiSupps, apiPOs] = await Promise.all([
+      const [apiSupps, apiPOs, apiWaste] = await Promise.all([
         apiGetSuppliers().catch(() => null),
         apiGetPurchaseOrders().catch(() => null),
+        apiGetWasteItems().catch(() => null),
       ]);
       const updates = {};
       if (apiSupps && Array.isArray(apiSupps)) updates.suppliers = apiSupps;
       if (apiPOs && Array.isArray(apiPOs)) updates.purchaseOrders = apiPOs;
+      if (apiWaste && Array.isArray(apiWaste)) updates.wasteItems = apiWaste;
       set(updates);
     } catch (err) {
       console.warn('Failed to fetch suppliers & purchase orders from API:', err.message);
+    }
+  },
+
+  fetchWasteItems: async () => {
+    try {
+      const items = await apiGetWasteItems();
+      if (Array.isArray(items)) set({ wasteItems: items });
+    } catch (err) {
+      console.warn('Failed to fetch waste items from API:', err.message);
+    }
+  },
+
+  addWasteItem: async (itemData) => {
+    const tempId = `temp-${Date.now()}`;
+    const newItem = { id: tempId, ...itemData };
+    set({ wasteItems: [newItem, ...get().wasteItems] });
+    logAudit('WASTE_LOG', `Logged item for expiry/waste monitoring: ${itemData.name}`);
+    try {
+      const created = await apiCreateWasteItem(itemData);
+      if (created && created.id) {
+        set({
+          wasteItems: get().wasteItems.map((w) => (w.id === tempId ? created : w)),
+        });
+      }
+    } catch (err) {
+      console.warn('Could not save waste item to API:', err.message);
+    }
+  },
+
+  removeWasteItem: async (id, sku, name, qty = 1) => {
+    set({ wasteItems: get().wasteItems.filter((w) => w.id !== id) });
+    logAudit('WASTE_DISPOSAL', `Removed ${name} from Perishable Monitor (disposal / stock adjustment)`);
+    if (sku) {
+      get().adjustStock(sku, -Number(qty || 1), 'Expired / Damaged Item Disposal');
+    }
+    if (id && !String(id).startsWith('temp-')) {
+      apiDeleteWasteItem(id).catch((err) =>
+        console.warn(`Could not delete waste record ${id} from API:`, err.message)
+      );
     }
   },
 

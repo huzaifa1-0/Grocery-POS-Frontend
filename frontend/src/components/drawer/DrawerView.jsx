@@ -127,6 +127,9 @@ export function DrawerView() {
     updateDenominations,
     closeDrawer,
     fetchDrawerSession,
+    shifts = [],
+    fetchShifts,
+    reopenShift,
   } = useDrawerStore();
 
   const { branch } = useSessionStore();
@@ -137,29 +140,42 @@ export function DrawerView() {
     if (fetchDrawerSession) {
       fetchDrawerSession(branch?.id || 'BR-VAL');
     }
-  }, [fetchDrawerSession, branch]);
+    if (fetchShifts) {
+      fetchShifts(branch?.id || 'BR-VAL');
+    }
+  }, [fetchDrawerSession, fetchShifts, branch]);
 
-  const [shiftSelection, setShiftSelection] = useState('Current Shift #1 (Morning)');
+  const shiftOptions = shifts.length > 0
+    ? shifts.map((s) => s.opened ? `Current Shift (#${s.register} - Active)` : `Closed Shift (${new Date(s.openedAt || Date.now()).toLocaleDateString()}) - ${s.id.slice(0, 6)}`)
+    : ['Current Shift (#1 - Active)'];
+
+  const [shiftSelection, setShiftSelection] = useState('Current Shift (#1 - Active)');
   const [showPayoutModal, setShowPayoutModal] = useState(false);
   const [showDropModal, setShowDropModal] = useState(false);
   const [showZReport, setShowZReport] = useState(false);
+
+  useEffect(() => {
+    if (shiftOptions.length > 0 && !shiftOptions.includes(shiftSelection)) {
+      setShiftSelection(shiftOptions[0]);
+    }
+  }, [shifts]);
 
   // Form states
   const [payoutAmount, setPayoutAmount] = useState('500');
   const [payoutReason, setPayoutReason] = useState('Store supplies & stationary');
   const [dropAmount, setDropAmount] = useState('20000');
 
-  // Simulated datasets when switching away from current active shift
-  const isCurrent = shiftSelection.startsWith('Current');
-  const activeFloat = isCurrent ? openingFloat : shiftSelection.includes('Evening') ? 10000 : 5000;
-  const activeExpected = isCurrent ? expectedCash : shiftSelection.includes('Evening') ? 84500 : 142000;
-  const activePayouts = isCurrent ? totalPayouts : shiftSelection.includes('Evening') ? 1500 : 4200;
-  const activeDeclared = isCurrent ? declaredCash : activeExpected; // Historical shifts reconciled cleanly
+  // Real data datasets loaded from the active store session
+  const isCurrent = Boolean(opened);
+  const activeFloat = openingFloat;
+  const activeExpected = expectedCash;
+  const activePayouts = totalPayouts;
+  const activeDeclared = declaredCash;
   const diff = activeDeclared - activeExpected;
 
   const handleDenomChange = (valKey, countStr) => {
     if (!isCurrent) {
-      info("Switch to 'Current Shift #1' to adjust live banknote tally counts.");
+      info("Switch to an open active shift to adjust live banknote tally counts.");
       return;
     }
     const next = { ...denominations, [valKey]: parseInt(countStr, 10) || 0 };
@@ -168,7 +184,7 @@ export function DrawerView() {
 
   const handleAutoMatch = () => {
     if (!isCurrent) {
-      info("Switch to 'Current Shift #1' to run auto-match tally.");
+      info("Switch to an open active shift to run auto-match tally.");
       return;
     }
     let rem = activeExpected;
@@ -193,8 +209,8 @@ export function DrawerView() {
   };
 
   const handlePayout = () => {
-    requireApproval('Petty Cash Payout', (mgr) => {
-      if (recordPayout(payoutReason, payoutAmount, mgr)) {
+    requireApproval('Petty Cash Payout', (mgr, pin) => {
+      if (recordPayout(payoutReason, payoutAmount, mgr, pin)) {
         success(`Recorded payout of Rs ${payoutAmount} (Authorized by ${mgr})`);
         setShowPayoutModal(false);
       } else {
@@ -204,8 +220,8 @@ export function DrawerView() {
   };
 
   const handleDrop = () => {
-    requireApproval('Safe Cash Drop', (mgr) => {
-      if (recordCashDrop(dropAmount, mgr)) {
+    requireApproval('Safe Cash Drop', (mgr, pin) => {
+      if (recordCashDrop(dropAmount, mgr, pin)) {
         success(`Recorded cash safe drop of Rs ${dropAmount} (Authorized by ${mgr})`);
         setShowDropModal(false);
       } else {
@@ -225,18 +241,29 @@ export function DrawerView() {
   };
 
   const handleReopenShift = () => {
-    requireApproval('Reopen Closed Register Shift', (mgr) => {
-      useDrawerStore.setState({ opened: true });
-      success(`Register reopened for shift testing (Authorized by ${mgr})`);
+    requireApproval('Reopen Closed Register Shift', async (mgr, pin) => {
+      const res = await reopenShift(pin, mgr);
+      if (res) {
+        success(`Register reopened for shift activity (Authorized by ${mgr})`);
+      } else {
+        error(`Failed to verify PIN or reopen shift on server`);
+      }
     });
   };
 
-  const allEntries = isCurrent
-    ? [...payouts.map((p) => ({ ...p, type: 'PAYOUT' })), ...drops.map((d) => ({ ...d, type: 'DROP' }))].sort((a, b) => b.ts - a.ts)
-    : [
-        { id: 'PAY-HIST1', type: 'PAYOUT', reason: 'Emergency UPS battery fluid', amount: 1500, authorizedBy: 'Zahid (Mgr #01)' },
-        { id: 'DRP-HIST2', type: 'DROP', amount: 45000, authorizedBy: 'Usman (Mgr #02)' },
-      ];
+  const handleShiftChange = (nextLabel) => {
+    setShiftSelection(nextLabel);
+    const selectedIndex = shiftOptions.indexOf(nextLabel);
+    const selectedShift = shifts[selectedIndex];
+    if (selectedShift) {
+      fetchDrawerSession(branch?.id || 'BR-VAL', selectedShift.register, selectedShift.id);
+    } else {
+      fetchDrawerSession(branch?.id || 'BR-VAL');
+    }
+    info(`Viewing cash vault records for: ${nextLabel}`);
+  };
+
+  const allEntries = [...payouts.map((p) => ({ ...p, type: 'PAYOUT' })), ...drops.map((d) => ({ ...d, type: 'DROP' }))].sort((a, b) => b.ts - a.ts);
 
   return (
     <div className="drawer-dashboard-layout">
@@ -343,11 +370,8 @@ export function DrawerView() {
           </div>
           <TimeframeDropdown
             value={shiftSelection}
-            options={['Current Shift #1 (Morning)', 'Shift #2 (Evening Demo)', "Yesterday's Close"]}
-            onChange={(next) => {
-              setShiftSelection(next);
-              info(`Viewing cash vault records for: ${next}`);
-            }}
+            options={shiftOptions}
+            onChange={handleShiftChange}
           />
         </div>
 
