@@ -3,6 +3,7 @@ import { useDrawerStore } from '../../store/useDrawerStore';
 import { useSessionStore } from '../../store/useSessionStore';
 import { useRbac } from '../../hooks/useRbac';
 import { useToast } from '../../hooks/useToast';
+import { apiGetXReport, apiGetZReport } from '../../services/api';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
@@ -127,6 +128,10 @@ export function DrawerView() {
     updateDenominations,
     closeDrawer,
     fetchDrawerSession,
+    shifts = [],
+    fetchShifts,
+    reopenShift,
+    openShift,
   } = useDrawerStore();
 
   const { branch } = useSessionStore();
@@ -137,29 +142,44 @@ export function DrawerView() {
     if (fetchDrawerSession) {
       fetchDrawerSession(branch?.id || 'BR-VAL');
     }
-  }, [fetchDrawerSession, branch]);
+    if (fetchShifts) {
+      fetchShifts(branch?.id || 'BR-VAL');
+    }
+  }, [fetchDrawerSession, fetchShifts, branch]);
 
-  const [shiftSelection, setShiftSelection] = useState('Current Shift #1 (Morning)');
+  const shiftOptions = shifts.length > 0
+    ? shifts.map((s) => s.opened ? `Current Shift (#${s.register} - Active)` : `Closed Shift (${new Date(s.openedAt || Date.now()).toLocaleDateString()}) - ${s.id.slice(0, 6)}`)
+    : ['Current Shift (#1 - Active)'];
+
+  const [shiftSelection, setShiftSelection] = useState('Current Shift (#1 - Active)');
   const [showPayoutModal, setShowPayoutModal] = useState(false);
   const [showDropModal, setShowDropModal] = useState(false);
   const [showZReport, setShowZReport] = useState(false);
+  const [showXReport, setShowXReport] = useState(false);
+  const [serverReportData, setServerReportData] = useState(null);
+
+  useEffect(() => {
+    if (shiftOptions.length > 0 && !shiftOptions.includes(shiftSelection)) {
+      setShiftSelection(shiftOptions[0]);
+    }
+  }, [shifts]);
 
   // Form states
   const [payoutAmount, setPayoutAmount] = useState('500');
   const [payoutReason, setPayoutReason] = useState('Store supplies & stationary');
   const [dropAmount, setDropAmount] = useState('20000');
 
-  // Simulated datasets when switching away from current active shift
-  const isCurrent = shiftSelection.startsWith('Current');
-  const activeFloat = isCurrent ? openingFloat : shiftSelection.includes('Evening') ? 10000 : 5000;
-  const activeExpected = isCurrent ? expectedCash : shiftSelection.includes('Evening') ? 84500 : 142000;
-  const activePayouts = isCurrent ? totalPayouts : shiftSelection.includes('Evening') ? 1500 : 4200;
-  const activeDeclared = isCurrent ? declaredCash : activeExpected; // Historical shifts reconciled cleanly
+  // Real data datasets loaded from the active store session
+  const isCurrent = Boolean(opened);
+  const activeFloat = openingFloat;
+  const activeExpected = expectedCash;
+  const activePayouts = totalPayouts;
+  const activeDeclared = declaredCash;
   const diff = activeDeclared - activeExpected;
 
   const handleDenomChange = (valKey, countStr) => {
     if (!isCurrent) {
-      info("Switch to 'Current Shift #1' to adjust live banknote tally counts.");
+      info("Switch to an open active shift to adjust live banknote tally counts.");
       return;
     }
     const next = { ...denominations, [valKey]: parseInt(countStr, 10) || 0 };
@@ -168,7 +188,7 @@ export function DrawerView() {
 
   const handleAutoMatch = () => {
     if (!isCurrent) {
-      info("Switch to 'Current Shift #1' to run auto-match tally.");
+      info("Switch to an open active shift to run auto-match tally.");
       return;
     }
     let rem = activeExpected;
@@ -193,8 +213,8 @@ export function DrawerView() {
   };
 
   const handlePayout = () => {
-    requireApproval('Petty Cash Payout', (mgr) => {
-      if (recordPayout(payoutReason, payoutAmount, mgr)) {
+    requireApproval('Petty Cash Payout', (mgr, pin) => {
+      if (recordPayout(payoutReason, payoutAmount, mgr, pin)) {
         success(`Recorded payout of Rs ${payoutAmount} (Authorized by ${mgr})`);
         setShowPayoutModal(false);
       } else {
@@ -204,8 +224,8 @@ export function DrawerView() {
   };
 
   const handleDrop = () => {
-    requireApproval('Safe Cash Drop', (mgr) => {
-      if (recordCashDrop(dropAmount, mgr)) {
+    requireApproval('Safe Cash Drop', (mgr, pin) => {
+      if (recordCashDrop(dropAmount, mgr, pin)) {
         success(`Recorded cash safe drop of Rs ${dropAmount} (Authorized by ${mgr})`);
         setShowDropModal(false);
       } else {
@@ -214,10 +234,31 @@ export function DrawerView() {
     });
   };
 
-  const handleCloseShift = () => {
+  const handleViewXReport = async () => {
+    if (sessionId && navigator.onLine) {
+      try {
+        const xReport = await apiGetXReport(sessionId);
+        setServerReportData(xReport);
+      } catch (err) {
+        console.warn('Unable to fetch authoritative X-report from server, using local snapshot:', err.message);
+      }
+    }
+    setShowXReport(true);
+    success('Generated real-time X-Report (Mid-Shift Snapshot)');
+  };
+
+  const handleCloseShift = async () => {
     if (activeDeclared === 0) {
       error('Cannot lock Z-Report with zero declared cash! Enter note tally first.');
       return;
+    }
+    if (sessionId && navigator.onLine) {
+      try {
+        const zReport = await apiGetZReport(sessionId);
+        setServerReportData(zReport);
+      } catch (err) {
+        console.warn('Unable to retrieve authoritative Z-report from backend:', err.message);
+      }
     }
     closeDrawer();
     setShowZReport(true);
@@ -225,18 +266,29 @@ export function DrawerView() {
   };
 
   const handleReopenShift = () => {
-    requireApproval('Reopen Closed Register Shift', (mgr) => {
-      useDrawerStore.setState({ opened: true });
-      success(`Register reopened for shift testing (Authorized by ${mgr})`);
+    requireApproval('Reopen Closed Register Shift', async (mgr, pin) => {
+      const res = await reopenShift(pin, mgr);
+      if (res) {
+        success(`Register reopened for shift activity (Authorized by ${mgr})`);
+      } else {
+        error(`Failed to verify PIN or reopen shift on server`);
+      }
     });
   };
 
-  const allEntries = isCurrent
-    ? [...payouts.map((p) => ({ ...p, type: 'PAYOUT' })), ...drops.map((d) => ({ ...d, type: 'DROP' }))].sort((a, b) => b.ts - a.ts)
-    : [
-        { id: 'PAY-HIST1', type: 'PAYOUT', reason: 'Emergency UPS battery fluid', amount: 1500, authorizedBy: 'Zahid (Mgr #01)' },
-        { id: 'DRP-HIST2', type: 'DROP', amount: 45000, authorizedBy: 'Usman (Mgr #02)' },
-      ];
+  const handleShiftChange = (nextLabel) => {
+    setShiftSelection(nextLabel);
+    const selectedIndex = shiftOptions.indexOf(nextLabel);
+    const selectedShift = shifts[selectedIndex];
+    if (selectedShift) {
+      fetchDrawerSession(branch?.id || 'BR-VAL', selectedShift.register, selectedShift.id);
+    } else {
+      fetchDrawerSession(branch?.id || 'BR-VAL');
+    }
+    info(`Viewing cash vault records for: ${nextLabel}`);
+  };
+
+  const allEntries = [...payouts.map((p) => ({ ...p, type: 'PAYOUT' })), ...drops.map((d) => ({ ...d, type: 'DROP' }))].sort((a, b) => b.ts - a.ts);
 
   return (
     <div className="drawer-dashboard-layout">
@@ -266,11 +318,11 @@ export function DrawerView() {
           </div>
 
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div className="drawer-top-controls" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
 
           {opened && isCurrent ? (
             <div
+              className="register-active-badge"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -284,12 +336,14 @@ export function DrawerView() {
                 fontSize: 13.5,
               }}
             >
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981', display: 'inline-block', boxShadow: '0 0 8px #10B981' }} />
-              <span>REGISTER OPEN &amp; ACTIVE</span>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981', display: 'inline-block', boxShadow: '0 0 8px #10B981', flexShrink: 0 }} />
+              <span className="btn-label-desktop">REGISTER OPEN &amp; ACTIVE</span>
+              <span className="btn-label-mobile">ACTIVE REGISTER</span>
             </div>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="drawer-top-controls" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}>
               <div
+                className="register-active-badge"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -303,8 +357,9 @@ export function DrawerView() {
                   fontSize: 13.5,
                 }}
               >
-                <Lock size={16} style={{ color: '#DC2626' }} />
-                <span>SHIFT Z-REPORT LOCKED</span>
+                <Lock size={16} style={{ color: '#DC2626', flexShrink: 0 }} />
+                <span className="btn-label-desktop">SHIFT Z-REPORT LOCKED</span>
+                <span className="btn-label-mobile">SHIFT LOCKED</span>
               </div>
               
               <Button
@@ -313,7 +368,23 @@ export function DrawerView() {
                 onClick={handleReopenShift}
                 style={{ fontWeight: 800, borderRadius: 99, padding: '8px 16px', fontSize: 13 }}
               >
-                Reopen Register
+                <span className="btn-label-desktop">Reopen Register</span>
+                <span className="btn-label-mobile">Reopen Till</span>
+              </Button>
+
+              <Button
+                variant="outline"
+                icon={Unlock}
+                onClick={() => {
+                  requireApproval('Start New Register Shift', async (mgr, pin) => {
+                    await openShift(branch?.id || 'BR-VAL', 1, openingFloat || 5000);
+                    success(`New shift opened successfully (Authorized by ${mgr})`);
+                  });
+                }}
+                style={{ fontWeight: 800, borderRadius: 99, padding: '8px 16px', fontSize: 13, background: '#EFF6FF', color: '#1D4ED8', border: '1.5px solid #BFDBFE' }}
+              >
+                <span className="btn-label-desktop">Start New Shift</span>
+                <span className="btn-label-mobile">Start Shift</span>
               </Button>
             </div>
           )}
@@ -324,18 +395,19 @@ export function DrawerView() {
             onClick={() => setShowZReport(true)}
             style={{ fontWeight: 800, borderRadius: 99, padding: '9px 18px', fontSize: 13, background: '#F8FAFC' }}
           >
-            View Z-Report Archive
+            <span className="btn-label-desktop">View Z-Report Archive</span>
+            <span className="btn-label-mobile">Z-Report Archive</span>
           </Button>
         </div>
       </div>
 
       {/* HERO ANALYTICS KPI TIER CONTAINER */}
-      <div className="report-chart-card" style={{ padding: '24px 28px', height: 'auto' }}>
+      <div className="report-chart-card" style={{ height: 'auto', minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
         <div className="report-chart-header" style={{ borderBottom: '1px dashed #E2E8F0', paddingBottom: 16 }}>
-          <div>
-            <h3 className="report-chart-title">
-              <ShieldCheck size={22} style={{ color: 'var(--af-red)' }} />
-              Shift Financial Summary &amp; Live Reconciliation Vault
+          <div style={{ minWidth: 0, width: '100%' }}>
+            <h3 className="report-chart-title" style={{ flexWrap: 'wrap' }}>
+              <ShieldCheck size={22} style={{ color: 'var(--af-red)', flexShrink: 0 }} />
+              <span>Shift Financial Summary &amp; Live Reconciliation Vault</span>
             </h3>
             <p className="muted" style={{ fontSize: 13, margin: '4px 0 0 0', fontWeight: 600 }}>
               Real-time cash accumulation, vault drop safeguards, and banknote variance tracking
@@ -343,11 +415,8 @@ export function DrawerView() {
           </div>
           <TimeframeDropdown
             value={shiftSelection}
-            options={['Current Shift #1 (Morning)', 'Shift #2 (Evening Demo)', "Yesterday's Close"]}
-            onChange={(next) => {
-              setShiftSelection(next);
-              info(`Viewing cash vault records for: ${next}`);
-            }}
+            options={shiftOptions}
+            onChange={handleShiftChange}
           />
         </div>
 
@@ -465,26 +534,26 @@ export function DrawerView() {
       <div className="drawer-tally-grid">
         
         {/* LEFT COLUMN: PHYSICAL BANKNOTE & COIN TALLY HUB */}
-        <div className="report-chart-card" style={{ height: 'auto', display: 'flex', flexDirection: 'column' }}>
-          <div className="report-chart-header" style={{ flexWrap: 'wrap', gap: 10 }}>
-            <div>
-              <h3 className="report-chart-title">
-                <Coins size={22} style={{ color: '#10B981' }} />
-                Physical Banknote &amp; Till Coin Tally
+        <div className="report-chart-card" style={{ height: 'auto', display: 'flex', flexDirection: 'column', minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
+          <div className="report-chart-header" style={{ flexWrap: 'wrap', gap: 12, width: '100%' }}>
+            <div style={{ minWidth: 0, width: '100%' }}>
+              <h3 className="report-chart-title" style={{ flexWrap: 'wrap' }}>
+                <Coins size={22} style={{ color: '#10B981', flexShrink: 0 }} />
+                <span>Physical Banknote &amp; Till Coin Tally</span>
               </h3>
               <p className="muted" style={{ fontSize: 12.5, margin: '2px 0 0', fontWeight: 600 }}>
                 Enter physical count of paper note currency and loose retail coins present in cash till
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', width: '100%' }}>
               <Button
                 variant="outline"
                 size="sm"
                 icon={RotateCcw}
                 onClick={handleResetTally}
                 disabled={!isCurrent}
-                style={{ fontSize: 12, padding: '6px 10px', fontWeight: 800, borderRadius: 8 }}
+                style={{ fontSize: 12, padding: '6px 14px', fontWeight: 800, borderRadius: 8, flex: '1 1 auto' }}
               >
                 Clear
               </Button>
@@ -496,20 +565,22 @@ export function DrawerView() {
                 disabled={!isCurrent || !opened}
                 style={{
                   fontSize: 12.5,
-                  padding: '6px 14px',
+                  padding: '6px 16px',
                   fontWeight: 900,
                   borderRadius: 99,
                   background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
                   color: '#FFFFFF',
                   boxShadow: '0 4px 12px rgba(217, 119, 6, 0.3)',
+                  flex: '2 1 auto',
                 }}
               >
-                Auto-Match Expected
+                <span className="btn-label-desktop">Auto-Match Expected</span>
+                <span className="btn-label-mobile">Auto-Match</span>
               </Button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14, flex: 1 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14, flex: 1, minWidth: 0, width: '100%' }}>
             {[5000, 1000, 500, 100, 50, 20, 10, 'coins'].map((denom) => {
               const isCoin = denom === 'coins';
               const label = isCoin ? 'Loose Retail & Coins (Rs)' : `Rs ${denom.toLocaleString()} Note`;
@@ -518,8 +589,8 @@ export function DrawerView() {
               const subtotal = mult * count;
 
               return (
-                <div key={denom} className="currency-denom-pill">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div key={denom} className="currency-denom-pill" style={{ minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, width: '100%' }}>
                     <div
                       style={{
                         width: 38,
@@ -533,20 +604,21 @@ export function DrawerView() {
                         fontWeight: 900,
                         fontSize: isCoin ? 14 : 13,
                         border: isCoin ? '1px solid #FDE68A' : '1px solid #BFDBFE',
+                        flexShrink: 0,
                       }}
                     >
                       {isCoin ? '©' : `Rs`}
                     </div>
-                    <div>
-                      <div style={{ fontWeight: 800, fontSize: 14.5, color: '#0F172A' }}>{label}</div>
-                      <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 600 }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontWeight: 800, fontSize: 14.5, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</div>
+                      <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {isCoin ? 'Direct monetary sum in Rupees' : `Value Multiplier: × ${mult}`}
                       </div>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 14, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       <span style={{ fontSize: 12, fontWeight: 700, color: '#64748B' }}>{isCoin ? 'Rs:' : 'Qty:'}</span>
                       <input
                         type="number"
@@ -558,8 +630,8 @@ export function DrawerView() {
                         onChange={(e) => handleDenomChange(denom, e.target.value)}
                       />
                     </div>
-                    <div style={{ minWidth: 110, textAlign: 'right', fontFamily: 'var(--font-mono, monospace)' }}>
-                      <div style={{ fontSize: 15, fontWeight: 900, color: subtotal > 0 ? '#0F172A' : '#94A3B8' }}>
+                    <div style={{ textAlign: 'right', fontFamily: 'var(--font-mono, monospace)', minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 900, color: subtotal > 0 ? '#0F172A' : '#94A3B8', whiteSpace: 'nowrap' }}>
                         {fmt(subtotal)}
                       </div>
                       <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>Subtotal</div>
@@ -571,6 +643,7 @@ export function DrawerView() {
           </div>
 
           <div
+            className="drawer-tally-summary-box"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -581,11 +654,14 @@ export function DrawerView() {
               borderRadius: 16,
               marginTop: 18,
               boxShadow: '0 6px 20px rgba(15, 23, 42, 0.25)',
+              minWidth: 0,
+              width: '100%',
+              boxSizing: 'border-box',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <ShieldCheck size={24} style={{ color: '#10B981' }} />
-              <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+              <ShieldCheck size={24} style={{ color: '#10B981', flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 12, color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
                   Total Physical Currency Declared
                 </div>
@@ -615,7 +691,7 @@ export function DrawerView() {
               </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div className="shift-operations-actions" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <Button
                 variant="outline-red"
                 block
@@ -623,7 +699,8 @@ export function DrawerView() {
                 disabled={!opened || !isCurrent}
                 style={{ fontWeight: 800, height: 48, borderRadius: 12, fontSize: 14 }}
               >
-                &minus; Petty Cash Payout
+                <span className="btn-label-desktop">&minus; Petty Cash Payout</span>
+                <span className="btn-label-mobile">&minus; Petty Cash</span>
               </Button>
               <Button
                 variant="gold"
@@ -641,7 +718,8 @@ export function DrawerView() {
                   boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
                 }}
               >
-                🔒 Secure Safe Drop
+                <span className="btn-label-desktop">🔒 Secure Safe Drop</span>
+                <span className="btn-label-mobile">🔒 Safe Drop</span>
               </Button>
             </div>
           </div>
@@ -719,26 +797,54 @@ export function DrawerView() {
               </p>
             </div>
 
-            <Button
-              variant="primary"
-              size="lg"
-              block
-              icon={Lock}
-              onClick={handleCloseShift}
-              disabled={!opened || !isCurrent || activeDeclared === 0}
-              style={{
-                height: 54,
-                fontSize: 16,
-                fontWeight: 900,
-                borderRadius: 14,
-                background: !opened || activeDeclared === 0 ? '#475569' : 'linear-gradient(135deg, var(--af-red) 0%, #E11D48 100%)',
-                color: '#FFFFFF',
-                boxShadow: !opened || activeDeclared === 0 ? 'none' : '0 6px 20px rgba(225, 29, 72, 0.4)',
-                cursor: !opened || activeDeclared === 0 ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {!opened ? 'Shift Register Already Reconciled & Closed' : activeDeclared === 0 ? 'Enter Physical Note Tally to Enable Closure' : 'Generate Z-Report & Lock Register'}
-            </Button>
+            <div className="shift-closure-actions" style={{ display: 'flex', gap: 10, flexDirection: 'column' }}>
+              <Button
+                variant="outline"
+                size="lg"
+                block
+                icon={FileText}
+                onClick={handleViewXReport}
+                disabled={!opened || !isCurrent}
+                style={{
+                  height: 48,
+                  fontSize: 15,
+                  fontWeight: 900,
+                  borderRadius: 14,
+                  background: 'transparent',
+                  borderColor: '#475569',
+                  color: '#FFFFFF',
+                }}
+              >
+                <span className="btn-label-desktop">Generate X-Report (Mid-Shift Snapshot)</span>
+                <span className="btn-label-mobile">Generate X-Report</span>
+              </Button>
+
+              <Button
+                variant="primary"
+                size="lg"
+                block
+                icon={Lock}
+                onClick={handleCloseShift}
+                disabled={!opened || !isCurrent || activeDeclared === 0}
+                style={{
+                  height: 54,
+                  fontSize: 16,
+                  fontWeight: 900,
+                  borderRadius: 14,
+                  background: !opened || activeDeclared === 0 ? '#475569' : 'linear-gradient(135deg, var(--af-red) 0%, #E11D48 100%)',
+                  color: '#FFFFFF',
+                  boxShadow: !opened || activeDeclared === 0 ? 'none' : '0 6px 20px rgba(225, 29, 72, 0.4)',
+                  cursor: !opened || activeDeclared === 0 ? 'not-allowed' : 'pointer',
+                }}
+              >
+                <span className="btn-label-desktop">
+                  {!opened ? 'Shift Register Already Reconciled & Closed' : activeDeclared === 0 ? 'Enter Physical Note Tally to Enable Closure' : 'Generate Z-Report & Lock Register'}
+                </span>
+                <span className="btn-label-mobile">
+                  {!opened ? 'Already Closed' : activeDeclared === 0 ? 'Enter Note Tally to Close' : 'Lock Z-Report & Close'}
+                </span>
+              </Button>
+            </div>
           </div>
 
         </div>
@@ -822,6 +928,58 @@ export function DrawerView() {
         </div>
       </Modal>
 
+      {/* DIGITAL THERMAL TAPE X-REPORT MODAL */}
+      <Modal
+        isOpen={showXReport}
+        onClose={() => setShowXReport(false)}
+        title="Mid-Shift X-Report Snapshot (Authoritative)"
+        wide
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+            <Button variant="default" icon={Printer} onClick={() => window.print()} style={{ fontWeight: 800 }}>
+              Print X-Report Tape
+            </Button>
+            <Button variant="primary" onClick={() => setShowXReport(false)} style={{ fontWeight: 800, padding: '0 28px', background: '#0F172A' }}>
+              Done
+            </Button>
+          </div>
+        }
+      >
+        <div className="thermal-z-report-paper">
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontWeight: 900, fontSize: 19, letterSpacing: 0.5 }}>SO-SWEET BAKERS &amp; DEEP GRAVITY POS</div>
+            <div style={{ fontSize: 12, fontWeight: 700, margin: '2px 0 4px', color: '#475569' }}>
+              X-REPORT &middot; INTERIM REGISTER AUDIT
+            </div>
+            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>
+              Generated: {new Date().toLocaleString()} &middot; Term ID: #POS-001 &middot; Active Shift #1
+            </div>
+          </div>
+          <div className="thermal-divider" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
+              <span>Opening Register Float:</span> <span style={{ fontWeight: 800 }}>{fmt2(serverReportData?.openingFloat ?? openingFloat)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
+              <span>Total Gross Cash Sales:</span> <span style={{ fontWeight: 800 }}>{fmt2(serverReportData?.cashSales ?? Math.max(0, expectedCash - openingFloat + totalPayouts + drops.reduce((a, b) => a + b.amount, 0)))}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#B91C1C', fontWeight: 600 }}>
+              <span>Petty Cash Payouts ({payouts.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(serverReportData?.payouts ?? totalPayouts)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#1E40AF', fontWeight: 600 }}>
+              <span>Secure Vault Safe Drops ({drops.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(serverReportData?.drops ?? drops.reduce((a, b) => a + b.amount, 0))}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 900, borderTop: '1px solid #000', paddingTop: 8, marginTop: 4, fontSize: 15 }}>
+              <span>AUTHORITATIVE EXPECTED BALANCE:</span> <span>{fmt2(serverReportData?.expectedCash ?? expectedCash)}</span>
+            </div>
+          </div>
+          <div className="thermal-divider" />
+          <div style={{ textAlign: 'center', fontSize: 11, color: '#64748B', fontWeight: 700 }}>
+            *** MID-SHIFT X-REPORT AUDIT SNAPSHOT &middot; REGISTER REMAINING OPEN ***
+          </div>
+        </div>
+      </Modal>
+
       {/* DIGITAL THERMAL TAPE Z-REPORT MODAL */}
       <Modal
         isOpen={showZReport}
@@ -859,22 +1017,22 @@ export function DrawerView() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
-              <span>Opening Register Float:</span> <span style={{ fontWeight: 800 }}>{fmt2(openingFloat)}</span>
+              <span>Opening Register Float:</span> <span style={{ fontWeight: 800 }}>{fmt2(serverReportData?.openingFloat ?? openingFloat)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
-              <span>Total Gross Cash Sales:</span> <span style={{ fontWeight: 800 }}>{fmt2(Math.max(0, expectedCash - openingFloat + totalPayouts + drops.reduce((a, b) => a + b.amount, 0)))}</span>
+              <span>Total Gross Cash Sales:</span> <span style={{ fontWeight: 800 }}>{fmt2(serverReportData?.cashSales ?? Math.max(0, expectedCash - openingFloat + totalPayouts + drops.reduce((a, b) => a + b.amount, 0)))}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#B91C1C', fontWeight: 600 }}>
-              <span>Petty Cash Payouts ({payouts.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(totalPayouts)}</span>
+              <span>Petty Cash Payouts ({payouts.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(serverReportData?.payouts ?? totalPayouts)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#1E40AF', fontWeight: 600 }}>
-              <span>Secure Vault Safe Drops ({drops.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(drops.reduce((a, b) => a + b.amount, 0))}</span>
+              <span>Secure Vault Safe Drops ({drops.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(serverReportData?.drops ?? drops.reduce((a, b) => a + b.amount, 0))}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 900, borderTop: '1px solid #000', paddingTop: 8, marginTop: 4, fontSize: 15 }}>
-              <span>EXPECTED CASH BALANCE:</span> <span>{fmt2(expectedCash)}</span>
+              <span>EXPECTED CASH BALANCE:</span> <span>{fmt2(serverReportData?.expectedCash ?? expectedCash)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 900, marginTop: 2, fontSize: 15, color: '#10B981' }}>
-              <span>PHYSICAL TALLY DECLARED:</span> <span>{fmt2(declaredCash)}</span>
+              <span>PHYSICAL TALLY DECLARED:</span> <span>{fmt2(serverReportData?.declaredCash ?? declaredCash)}</span>
             </div>
           </div>
 

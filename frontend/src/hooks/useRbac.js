@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useSessionStore } from '../store/useSessionStore';
 import { EMPLOYEES, ROLE_PERMS } from '../data/employees';
 import { logAudit } from '../utils/auditLogger';
+import { apiVerifyPin } from '../services/api';
 
 export const useRbacStore = create((set) => ({
   isOpen: false,
@@ -23,7 +24,7 @@ export function useRbac() {
 
     if (!perms.voidNeedsApproval) {
       logAudit('RBAC_AUTO_APPROVE', `Action [${actionName}] executed by authorized manager ${employee?.name}`, employee?.name);
-      if (onSuccess) onSuccess(employee?.name || 'Manager');
+      if (onSuccess) onSuccess(employee?.name || 'Manager', employee?.pin || null);
       return;
     }
 
@@ -43,10 +44,23 @@ export function useRbac() {
   };
 }
 
-export function verifyManagerPin(pinInput) {
-  const match = EMPLOYEES.find((item) => item.pin === pinInput);
-  if (!match) return null;
-  const perms = ROLE_PERMS[match.role];
-  if (!perms || perms.voidNeedsApproval) return null; // Must be a role without void restrictions (Manager/Owner/Admin)
-  return match;
+export async function verifyManagerPin(pinInput) {
+  try {
+    const res = await apiVerifyPin(pinInput);
+    if (res && res.authorized && res.manager) {
+      return res.manager;
+    }
+    return null;
+  } catch (err) {
+    console.warn('Backend PIN verification rejected:', err.message);
+    // Only use offline fallback if there was a network unreachable failure
+    if (!err || (err && !err.status && err.message?.toLowerCase().includes('fetch'))) {
+      const match = EMPLOYEES.find((item) => item.pin === pinInput);
+      if (!match) return null;
+      const perms = ROLE_PERMS[match.role];
+      if (!perms || perms.voidNeedsApproval) return null;
+      return match;
+    }
+    return null;
+  }
 }

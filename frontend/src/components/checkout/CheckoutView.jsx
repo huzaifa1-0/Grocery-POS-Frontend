@@ -32,12 +32,12 @@ export function CheckoutView() {
   const brands = ['All Brands', ...Array.from(new Set(products.filter(p => p.brand).map(p => p.brand)))];
 
   const SORT_OPTIONS = [
-    { key: 'default',    label: 'Default Order' },
-    { key: 'name_asc',   label: 'Name: A → Z' },
-    { key: 'name_desc',  label: 'Name: Z → A' },
-    { key: 'price_asc',  label: 'Price: Low → High' },
-    { key: 'price_desc', label: 'Price: High → Low' },
-    { key: 'stock_asc',  label: 'Stock: Low → High' },
+    { key: 'default',    label: 'Default Order',    short: 'Default' },
+    { key: 'name_asc',   label: 'Name: A → Z',     short: 'A → Z' },
+    { key: 'name_desc',  label: 'Name: Z → A',     short: 'Z → A' },
+    { key: 'price_asc',  label: 'Price: Low → High', short: 'Price ↑' },
+    { key: 'price_desc', label: 'Price: High → Low', short: 'Price ↓' },
+    { key: 'stock_asc',  label: 'Stock: Low → High', short: 'Stock ↑' },
   ];
 
   // Close dropdowns on outside click
@@ -137,6 +137,7 @@ export function CheckoutView() {
               <div ref={brandRef} style={{ position: 'relative' }}>
                 <button
                   type="button"
+                  className="catalog-filter-btn"
                   onClick={() => { setShowBrandDrop(v => !v); setShowSortDrop(false); }}
                   style={{
                     padding: '7px 14px', borderRadius: 10,
@@ -146,11 +147,13 @@ export function CheckoutView() {
                     color: brandFilter !== 'all' ? '#2563EB' : '#475569',
                     display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer',
                     transition: 'all 0.15s',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
                   }}
                 >
-                  <Tag size={13} strokeWidth={2.3} />
+                  <Tag size={13} strokeWidth={2.3} style={{ flexShrink: 0 }} />
                   <span>{brandFilter === 'all' ? 'Brand' : brandFilter}</span>
-                  <ChevronDown size={13} style={{ transform: showBrandDrop ? 'rotate(180deg)' : 'none', transition: '0.15s' }} />
+                  <ChevronDown size={13} style={{ transform: showBrandDrop ? 'rotate(180deg)' : 'none', transition: '0.15s', flexShrink: 0 }} />
                 </button>
 
                 {showBrandDrop && (
@@ -190,6 +193,7 @@ export function CheckoutView() {
               <div ref={sortRef} style={{ position: 'relative' }}>
                 <button
                   type="button"
+                  className="catalog-filter-btn"
                   onClick={() => { setShowSortDrop(v => !v); setShowBrandDrop(false); }}
                   style={{
                     padding: '7px 14px', borderRadius: 10,
@@ -199,11 +203,25 @@ export function CheckoutView() {
                     color: sortBy !== 'default' ? '#B45309' : '#475569',
                     display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer',
                     transition: 'all 0.15s',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
                   }}
                 >
-                  <ArrowUpDown size={13} strokeWidth={2.3} />
-                  <span>{sortBy === 'default' ? 'Sort By' : SORT_OPTIONS.find(s => s.key === sortBy)?.label}</span>
-                  <ChevronDown size={13} style={{ transform: showSortDrop ? 'rotate(180deg)' : 'none', transition: '0.15s' }} />
+                  <ArrowUpDown size={13} strokeWidth={2.3} style={{ flexShrink: 0 }} />
+                  <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                    {sortBy === 'default' ? (
+                      <>
+                        <span className="btn-label-desktop">Sort By</span>
+                        <span className="btn-label-mobile">Sort</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="btn-label-desktop">{SORT_OPTIONS.find(s => s.key === sortBy)?.label}</span>
+                        <span className="btn-label-mobile">{SORT_OPTIONS.find(s => s.key === sortBy)?.short}</span>
+                      </>
+                    )}
+                  </span>
+                  <ChevronDown size={13} style={{ transform: showSortDrop ? 'rotate(180deg)' : 'none', transition: '0.15s', flexShrink: 0 }} />
                 </button>
 
                 {showSortDrop && (
@@ -275,8 +293,8 @@ export function CheckoutView() {
                   className="billing-row-item parked-cart-row active-highlight"
                   onClick={() => info(`Parked Cart #${h.id} ready to recall from Cart actions`)}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
+                  <div className="billing-user-col" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
                       ⏸️
                     </div>
                     <div>
@@ -284,7 +302,7 @@ export function CheckoutView() {
                       <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 600 }}>Suspended Transaction &middot; Tap Recall in cart to resume</div>
                     </div>
                   </div>
-                  <div style={{ fontSize: 16, fontWeight: 900 }}> PARKED QUEUE </div>
+                  <div className="billing-status-col" style={{ fontSize: 16, fontWeight: 900 }}> PARKED QUEUE </div>
                 </div>
               ))
             )}
@@ -296,7 +314,7 @@ export function CheckoutView() {
                 onClick={() => info(`Invoice ${tx.inv}: FBR Status is ${tx.fbrStatus || 'SYNCED'}`)}
               >
                 <div className="billing-user-col">
-                  <div style={{ width: 40, height: 40, borderRadius: 12, background: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.2)' : '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 12, background: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.2)' : '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
                     {avatarSymbols[idx % avatarSymbols.length]}
                   </div>
                   <div>
@@ -309,19 +327,19 @@ export function CheckoutView() {
                   </div>
                 </div>
 
-                <div className="billing-col">
+                <div className="billing-col billing-items-col">
                   <div className="billing-col-label" style={{ fontSize: 11, textTransform: 'uppercase', color: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.75)' : '#64748B', fontWeight: 700 }}>Items Count</div>
                   <div className="billing-col-val" style={{ fontSize: 15, fontWeight: 800, color: idx === 0 && heldOrders.length === 0 ? '#FFFFFF' : '#0F172A' }}>{tx.items?.length || 1}</div>
                 </div>
 
-                <div className="billing-col">
+                <div className="billing-col billing-total-col">
                   <div className="billing-col-label" style={{ fontSize: 11, textTransform: 'uppercase', color: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.75)' : '#64748B', fontWeight: 700 }}>Total Amount</div>
                   <div className="billing-col-val" style={{ fontSize: 16, fontWeight: 900, color: idx === 0 && heldOrders.length === 0 ? '#FFFFFF' : 'var(--af-red)' }}>{fmt(tx.total)}</div>
                 </div>
 
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span style={{ fontSize: 12, fontWeight: 800, padding: '4px 10px', borderRadius: 99, background: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.2)' : '#E0F2FE', color: idx === 0 && heldOrders.length === 0 ? '#FFFFFF' : '#0369A1' }}>
+                <div className="billing-status-col" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span style={{ fontSize: 12, fontWeight: 800, padding: '4px 10px', borderRadius: 99, background: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.2)' : '#E0F2FE', color: idx === 0 && heldOrders.length === 0 ? '#FFFFFF' : '#0369A1', whiteSpace: 'nowrap' }}>
                     {tx.fbrStatus || 'SYNCED'}
                   </span>
                   <div className="billing-arrow-btn" style={{ width: 34, height: 34, borderRadius: 10, background: idx === 0 && heldOrders.length === 0 ? 'rgba(255,255,255,0.25)' : '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

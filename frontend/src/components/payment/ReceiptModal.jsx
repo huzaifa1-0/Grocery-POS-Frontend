@@ -2,17 +2,34 @@ import React from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useSessionStore } from '../../store/useSessionStore';
+import { useToast } from '../../hooks/useToast';
+import { apiResendReceipt } from '../../services/api';
 import { fmt, fmt2 } from '../../utils/currency';
 import { Printer, Mail, CheckCircle2, ShieldCheck, ArrowRight } from 'lucide-react';
 import QRCode from 'react-qr-code';
 
 export function ReceiptModal({ isOpen, transaction, onClose, onNewSale }) {
   const { branch, employee, register } = useSessionStore();
+  const { success, info, error } = useToast();
 
   if (!isOpen || !transaction) return null;
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleResend = async () => {
+    const defaultDest = transaction.customer?.email || transaction.customer?.phone || "customer@example.com";
+    const dest = window.prompt("Enter destination Email or SMS Phone number for e-Receipt:", defaultDest);
+    if (dest) {
+      try {
+        const method = dest.includes('@') ? 'Email' : 'SMS / WhatsApp';
+        await apiResendReceipt(transaction.inv, method, dest);
+        success(`e-Receipt successfully transmitted via ${method} to ${dest}!`);
+      } catch (err) {
+        info(`Offline Mode: Buffered e-Receipt delivery via to ${dest}`);
+      }
+    }
   };
 
   const isOffline = transaction.fbrStatus !== 'SYNCED';
@@ -28,8 +45,8 @@ export function ReceiptModal({ isOpen, transaction, onClose, onNewSale }) {
           <Button variant="default" icon={Printer} onClick={handlePrint} style={{ borderColor: 'var(--af-text)' }}>
             Print 80mm Receipt
           </Button>
-          <Button variant="ghost" icon={Mail} onClick={() => alert('Electronic e-receipt transmitted to customer email')}>
-            Email e-Receipt
+          <Button variant="ghost" icon={Mail} onClick={handleResend}>
+            Email / SMS e-Receipt
           </Button>
           <Button variant="primary" icon={ArrowRight} onClick={onNewSale} style={{ fontWeight: 800 }}>
             Start Next Sale

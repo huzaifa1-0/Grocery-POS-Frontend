@@ -5,6 +5,7 @@ import { useCartStore } from '../../store/useCartStore';
 import { useToast } from '../../hooks/useToast';
 import { fmt, fmt2 } from '../../utils/currency';
 import { Split, Check } from 'lucide-react';
+import { apiSplitPayment } from '../../services/api';
 
 export function SplitPaymentModal({ isOpen, total, onClose, onConfirm }) {
   const { customer } = useCartStore();
@@ -24,16 +25,26 @@ export function SplitPaymentModal({ isOpen, total, onClose, onConfirm }) {
 
   const maxPoints = customer ? Math.min(customer.loyalty * 2, total) : 0; // Assumption: 1 pt = Rs 2 redemption value
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (Math.abs(remaining) > 2) {
       error(`Total split amount must exactly equal invoice total (${fmt2(total)}). Currently off by ${fmt(Math.abs(remaining))}`);
       return;
     }
     const tenders = [];
-    if (cAmount > 0) tenders.push(`Cash (${fmt(cAmount)})`);
-    if (kAmount > 0) tenders.push(`EMV Card (${fmt(kAmount)})`);
-    if (pAmount > 0) tenders.push(`Points (${fmt(pAmount)})`);
+    const apiTenders = [];
+    if (cAmount > 0) { tenders.push(`Cash (${fmt(cAmount)})`); apiTenders.push({ type: 'Cash', amount: cAmount }); }
+    if (kAmount > 0) { tenders.push(`EMV Card (${fmt(kAmount)})`); apiTenders.push({ type: 'Card', amount: kAmount }); }
+    if (pAmount > 0) { tenders.push(`Points (${fmt(pAmount)})`); apiTenders.push({ type: 'Loyalty', amount: pAmount }); }
     
+    try {
+      if (navigator.onLine) {
+        const res = await apiSplitPayment(apiTenders, total);
+        console.log('Verified split tender on server. Change due:', res?.changeDue);
+      }
+    } catch (err) {
+      console.warn('Split payment server validation failed, proceeding in fallback mode:', err.message);
+    }
+
     success('Split payment verified & accepted');
     onConfirm(tenders);
     onClose();

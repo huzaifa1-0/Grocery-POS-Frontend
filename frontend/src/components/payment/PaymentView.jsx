@@ -17,6 +17,12 @@ import {
   ArrowLeft, Check, ShieldCheck, AlertCircle, CreditCard, User,
   Star, Receipt, QrCode, Split, Lock, Sparkles, Banknote
 } from 'lucide-react';
+import {
+  apiCardPayment,
+  apiWalletPayment,
+  apiGetGiftCard,
+  apiRedeemGiftCard,
+} from '../../services/api';
 
 export function PaymentView() {
   const { lines, customer, fulfillment, paymentOnDelivery, clearCart } = useCartStore();
@@ -38,6 +44,8 @@ export function PaymentView() {
   const [showSplit, setShowSplit] = useState(false);
   const [completedTx, setCompletedTx] = useState(null);
   const [processing, setProcessing] = useState(false);
+  const [giftCode, setGiftCode] = useState('');
+  const [giftBalance, setGiftBalance] = useState(null);
 
   // If cart is empty and no transaction completed, redirect back
   if (lines.length === 0 && !completedTx) {
@@ -58,18 +66,54 @@ export function PaymentView() {
     if (newMode === 'split') setShowSplit(true);
   };
 
-  const processSale = (overrideTenders = null) => {
+  const handleVerifyGift = async () => {
+    if (!giftCode || giftCode.trim().length === 0) {
+      error('Please enter a gift card code first.');
+      return;
+    }
+    try {
+      const card = await apiGetGiftCard(giftCode.trim());
+      if (card) {
+        setGiftBalance(card.balance || 0);
+        success(`Gift card verified! Available balance: ${fmt(card.balance || 0)}`);
+      }
+    } catch (err) {
+      error(err.message || 'Invalid or expired gift card voucher');
+      setGiftBalance(null);
+    }
+  };
+
+  const processSale = async (overrideTenders = null) => {
     // COD orders don't require cash tendering at POS — payment happens at doorstep
     if (!paymentOnDelivery && mode === 'cash' && Number(tendered) < grandTotal) {
       error(`Cash tendered (${fmt2(tendered)}) is less than invoice grand total (${fmt2(grandTotal)})`);
       return;
     }
+    if (!paymentOnDelivery && mode === 'gift' && (!giftBalance || giftBalance < grandTotal) && !overrideTenders && navigator.onLine) {
+      error('Gift card balance is insufficient or unverified for full settlement.');
+      return;
+    }
 
     setProcessing(true);
 
-    setTimeout(() => {
-      // 1. Deduct catalog inventory levels (FR1, FR3)
-      lines.forEach((l) => {
+    try {
+      if (navigator.onLine && !overrideTenders) {
+        if (mode === 'card') {
+          await apiCardPayment(grandTotal, '4000-12XX-XXXX-3456', 'AUTH' + Math.floor(1000 + Math.random() * 9000), 'TERM-VAL-01');
+        } else if (mode === 'qr') {
+          await apiWalletPayment('Raast/JazzCash', customer?.phone || '0300-0000000', grandTotal);
+        } else if (mode === 'gift' && giftCode) {
+          await apiRedeemGiftCard(giftCode.trim(), grandTotal);
+        }
+      }
+    } catch (err) {
+      error(`Payment processing failed on server: ${err.message || 'Gateway error'}`);
+      setProcessing(false);
+      return;
+    }
+
+    // 1. Deduct catalog inventory levels (FR1, FR3)
+    lines.forEach((l) => {
         if (l.sku) adjustStock(l.sku, -(l.kind === 'weighed' ? 1 : l.qty), 'POS Retail Sale');
       });
 
@@ -130,7 +174,6 @@ export function PaymentView() {
       setProcessing(false);
       setCompletedTx(fiscalTx);
       success(`Transaction ${fiscalTx.inv} successfully integrated with FBR IRIS!`);
-    }, 450);
   };
 
   const handleNewSale = () => {
@@ -467,13 +510,25 @@ export function PaymentView() {
                 <div style={{ background: '#FAF5FF', color: '#6B21A8', padding: 26, borderRadius: 20, border: '2px solid #E9D5FF', display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div style={{ fontWeight: 900, fontSize: 17, color: '#581C87', textAlign: 'center' }}>So-Sweet Bakers e-Gift Card Voucher Redemption</div>
                   <div>
-                    <label style={{ fontSize: 12.5, fontWeight: 800, color: '#6B21A8', marginBottom: 6, display: 'block' }}>Enter 12-Digit Voucher Serial Code:</label>
+                    <label style={{ fontSize: 12.5, fontWeight: 800, color: '#6B21A8', marginBottom: 6, display: 'block' }}>Enter Voucher Serial Code:</label>
                     <div style={{ display: 'flex', gap: 10 }}>
-                      <input type="text" placeholder="ALF-GIFT-XXXX-YYYY" className="mono" style={{ flex: 1, height: 50, borderRadius: 12, border: '2px solid #C084FC', padding: '0 16px', fontWeight: 800, fontSize: 16, outline: 'none' }} />
-                      <Button style={{ background: '#9333EA', color: '#FFFFFF', fontWeight: 800, padding: '0 22px', borderRadius: 12, height: 50 }}>
-                        Verify &amp; Redeem
+                      <input
+                        type="text"
+                        placeholder="GIFT-XXXX"
+                        value={giftCode}
+                        onChange={(e) => setGiftCode(e.target.value)}
+                        className="mono"
+                        style={{ flex: 1, height: 50, borderRadius: 12, border: '2px solid #C084FC', padding: '0 16px', fontWeight: 800, fontSize: 16, outline: 'none' }}
+                      />
+                      <Button onClick={handleVerifyGift} style={{ background: '#9333EA', color: '#FFFFFF', fontWeight: 800, padding: '0 22px', borderRadius: 12, height: 50 }}>
+                        Verify Balance
                       </Button>
                     </div>
+                    {giftBalance !== null && (
+                      <div style={{ marginTop: 12, fontWeight: 800, color: giftBalance >= grandTotal ? '#16A34A' : '#D97706', fontSize: 14 }}>
+                        Available Voucher Balance: {fmt2(giftBalance)}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

@@ -3,7 +3,7 @@
  */
 export function fmt(n) {
   return (
-    'Rs ' +
+    'PKR ' +
     Number(n || 0).toLocaleString('en-PK', {
       maximumFractionDigits: 2,
       minimumFractionDigits: Number(n) % 1 !== 0 ? 2 : 0,
@@ -16,7 +16,7 @@ export function fmt(n) {
  */
 export function fmt2(n) {
   return (
-    'Rs ' +
+    'PKR ' +
     Number(n || 0).toLocaleString('en-PK', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,

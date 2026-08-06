@@ -7,7 +7,7 @@ import { Bookmark, RefreshCw, Clock } from 'lucide-react';
 import { fmt } from '../../utils/currency';
 
 export function HoldRecallModal({ isOpen, onClose, mode = 'hold' }) {
-  const { holdCart, recallCart, heldOrders, lines } = useCartStore();
+  const { holdCart, recallCart, deleteHeldOrder, heldOrders, lines } = useCartStore();
   const { success, error } = useToast();
   const [note, setNote] = useState('Customer stepped away to grab wallet');
 
@@ -84,9 +84,19 @@ export function HoldRecallModal({ isOpen, onClose, mode = 'hold' }) {
                     </div>
                   </div>
 
-                  <Button variant="gold" size="sm" icon={RefreshCw} onClick={() => handleRecall(item.id)}>
-                    Recall to Register
-                  </Button>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <Button variant="outline" size="sm" onClick={() => {
+                      if (window.confirm('Are you sure you want to discard and delete this parked transaction?')) {
+                        deleteHeldOrder(item.id);
+                        success('Discarded parked transaction from queue');
+                      }
+                    }} style={{ borderColor: '#FCA5A5', color: '#DC2626', fontWeight: 800 }}>
+                      Discard
+                    </Button>
+                    <Button variant="gold" size="sm" icon={RefreshCw} onClick={() => handleRecall(item.id)}>
+                      Recall to Register
+                    </Button>
+                  </div>
                 </div>
               ))}
               {heldOrders.length === 0 && (

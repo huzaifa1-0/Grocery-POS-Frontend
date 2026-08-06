@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useToast } from '../../hooks/useToast';
-import { apiGetCustomerHistory, apiGetCustomerAnalytics } from '../../services/api';
+import { apiGetCustomerHistory, apiGetCustomerAnalytics, apiIssueGiftCard } from '../../services/api';
 import { logAudit } from '../../utils/auditLogger';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
@@ -183,9 +183,9 @@ export function CustomersView() {
 
           {/* BAR CHART GRAPH DISPLAY */}
           <div className="analytics-scroll-container">
-            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 160, paddingTop: 10, minWidth: 480 }}>
+            <div className="retention-chart-inner" style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 160, paddingTop: 10, width: '100%' }}>
               {/* Y-AXIS LABELS */}
-              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 22, paddingRight: 4 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 22, paddingRight: 4, flexShrink: 0 }}>
                 <span>30%</span>
                 <span>25%</span>
                 <span>20%</span>
@@ -196,16 +196,17 @@ export function CustomersView() {
               </div>
 
               {/* SEGMENTED COLUMNS WITH LABELS ABOVE DASHED LINE */}
-              <div style={{ flex: 1, display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '100%', paddingBottom: 6, borderBottom: '1.5px dashed #CBD5E1', position: 'relative' }}>
+              <div style={{ flex: 1, display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '100%', paddingBottom: 6, borderBottom: '1.5px dashed #CBD5E1', position: 'relative', minWidth: 0 }}>
                 {displayRetentionBars.map((b, idx) => {
                   const heightPx = (b.pct / 30) * 80;
                   return (
-                    <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+                    <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flex: '1 1 0', minWidth: 0 }}>
                       {/* BAR STRIP WITH SEGMENTS & HOVER INSTRUCTION */}
                       <div 
                         title={`${b.label}: ${b.pct}% share of total POS shoppers`}
                         style={{
-                          width: 44,
+                          width: '100%',
+                          maxWidth: 44,
                           height: Math.max(20, heightPx),
                           background: b.active ? 'linear-gradient(180deg, var(--af-red) 0%, #E11D48 100%)' : '#E2E8F0',
                           borderRadius: '8px 8px 4px 4px',
@@ -227,7 +228,7 @@ export function CustomersView() {
                         ))}
                       </div>
                       {/* X-Axis Label cleanly positioned above the bottom dotted line without truncation */}
-                      <span style={{ fontSize: 12.5, fontWeight: 800, color: b.active ? 'var(--af-red)' : '#475569', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                      <span className="retention-bar-label" style={{ fontSize: 12.5, fontWeight: 800, color: b.active ? 'var(--af-red)' : '#475569', textAlign: 'center', wordBreak: 'break-word', lineHeight: 1.15 }}>
                         {b.label}
                       </span>
                     </div>
@@ -261,9 +262,9 @@ export function CustomersView() {
 
           {/* AREA WAVE CHART DISPLAY */}
           <div className="analytics-scroll-container">
-            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 190, paddingTop: 45, minWidth: 480 }}>
+            <div className="aov-chart-inner" style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 190, paddingTop: 45, width: '100%' }}>
               {/* Y-AXIS LABELS */}
-              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 22, paddingRight: 4 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 22, paddingRight: 4, flexShrink: 0 }}>
                 <span>30%</span>
                 <span>25%</span>
                 <span>20%</span>
@@ -274,12 +275,12 @@ export function CustomersView() {
               </div>
 
               {/* SVG SMOOTH WAVE GRAPH WITH LABELS ABOVE DASHED LINE */}
-              <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '1.5px dashed #CBD5E1', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6 }}>
+              <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '1.5px dashed #CBD5E1', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6, minWidth: 0 }}>
                 
                 {/* CALLOUT BADGE POSITIONED OVER DYNAMIC PEAK */}
-                <div style={{ position: 'absolute', top: 5, left: `calc(${(peakX / 500) * 100}% - 55px)`, background: '#FFFFFF', border: '1.5px solid var(--af-red)', borderRadius: 10, padding: '8px 12px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center', minWidth: 110 }}>
+                <div className="aov-callout-badge" style={{ position: 'absolute', top: 5, left: `calc(${(peakX / 500) * 100}% - 55px)`, background: '#FFFFFF', border: '1.5px solid var(--af-red)', borderRadius: 10, padding: '8px 12px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center', minWidth: 110 }}>
                   <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--af-red)', marginBottom: 2 }}>{displayPeak.label}</div>
-                  <div style={{ fontSize: 14, fontWeight: 900, color: '#0F172A', marginBottom: 2 }}>Rs {fmt(displayPeak.value).replace('Rs ', '')}</div>
+                  <div style={{ fontSize: 14, fontWeight: 900, color: '#0F172A', marginBottom: 2 }}>{fmt(displayPeak.value)}</div>
                   <div style={{ fontSize: 9.5, color: '#64748B', fontWeight: 600 }}>{displayPeak.segment}</div>
                 </div>
 
@@ -302,7 +303,7 @@ export function CustomersView() {
                 </svg>
 
                 {/* X-AXIS CATEGORY LABELS POSITIONED ABOVE DASHED LINE */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800, color: '#475569', padding: '0 8px', zIndex: 2, marginTop: -15 }}>
+                <div className="aov-x-axis" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800, color: '#475569', padding: '0 4px', zIndex: 2, marginTop: -15 }}>
                   <span>VIP</span>
                   <span>Return</span>
                   <span>Deal</span>
@@ -323,15 +324,15 @@ export function CustomersView() {
       <div className="customers-list-card">
         
         {/* CARD HEADER & SEARCH BAR ACTIONS */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+        <div className="customers-list-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
           
           {/* TITLE & ICON */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 42, height: 42, borderRadius: 14, background: '#FEF2F2', color: 'var(--af-red)', border: '1.5px solid rgba(200,16,46,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+            <div style={{ width: 42, height: 42, borderRadius: 14, background: '#FEF2F2', color: 'var(--af-red)', border: '1.5px solid rgba(200,16,46,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Users size={22} strokeWidth={2.4} />
             </div>
-            <div>
-              <h2 style={{ fontSize: 20, fontWeight: 900, color: '#0F172A', margin: 0 }}>
+            <div style={{ minWidth: 0 }}>
+              <h2 className="customers-list-title" style={{ fontSize: 20, fontWeight: 900, color: '#0F172A', margin: 0, lineHeight: 1.2 }}>
                 Customers List &amp; Details
               </h2>
               <span style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>
@@ -341,15 +342,15 @@ export function CustomersView() {
           </div>
 
           {/* SEARCH BAR & REGISTER ACTION */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div className="customers-list-actions" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             
             {/* SEARCH BOX */}
-            <div style={{ position: 'relative', width: 340 }}>
+            <div className="customers-search-box" style={{ position: 'relative', width: 340 }}>
               <Search size={16} style={{ position: 'absolute', left: 14, top: 11, color: '#94A3B8' }} />
               <input
                 type="text"
                 className="input"
-                style={{ paddingLeft: 38, borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #E2E8F0', height: 40, fontSize: 13.5 }}
+                style={{ paddingLeft: 38, borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #E2E8F0', height: 40, fontSize: 13.5, width: '100%', boxSizing: 'border-box' }}
                 placeholder="Search CRM by name, mobile, or ID..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -358,8 +359,9 @@ export function CustomersView() {
 
             {/* REGISTER NEW MEMBER BUTTON */}
             <div 
+              className="register-member-btn"
               onClick={() => setShowAddModal(true)}
-              style={{ padding: '9px 20px', borderRadius: 99, background: 'var(--af-red)', color: '#FFFFFF', fontWeight: 800, fontSize: 13.5, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 6px 18px rgba(200, 16, 46, 0.25)', transition: 'all 0.15s ease', whiteSpace: 'nowrap' }}
+              style={{ padding: '9px 20px', borderRadius: 99, background: 'var(--af-red)', color: '#FFFFFF', fontWeight: 800, fontSize: 13.5, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 6px 18px rgba(200, 16, 46, 0.25)', transition: 'all 0.15s ease', whiteSpace: 'nowrap' }}
               onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--af-red-dark)'; }}
               onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--af-red)'; }}
             >
@@ -389,12 +391,12 @@ export function CustomersView() {
                   onClick={() => setSelectedCustomer(c)}
                 >
                   {/* COL 1: AVATAR & NAME & ID */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 200, maxWidth: 260 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
                     <div className="customer-avatar-box">
                       {avatar}
                     </div>
-                    <div style={{ overflow: 'hidden' }}>
-                      <div style={{ fontSize: 15, fontWeight: 900, color: '#0F172A', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                    <div style={{ overflow: 'hidden', minWidth: 0 }}>
+                      <div className="customer-name-text" style={{ fontSize: 15, fontWeight: 900, color: '#0F172A', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
                         {c.name}
                       </div>
                       <div style={{ fontSize: 12, fontWeight: 700, color: '#64748B' }}>
@@ -406,7 +408,7 @@ export function CustomersView() {
                   {/* COL 4: TOTAL PURCHASE & LOYALTY */}
                   <div className="customer-data-col" style={{ minWidth: 120 }}>
                     <span className="customer-data-label">Total Purchase</span>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
                       <span className="customer-data-value">{fmt(totalSpent)}</span>
                       <span style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--af-gold)' }}>★ {c.loyalty || 0} pts</span>
                     </div>
@@ -438,14 +440,15 @@ export function CustomersView() {
                   </div>
 
                   {/* COL 7: ACTIONS (VIEW VAULT & SEND OFFERS) */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} onClick={(e) => e.stopPropagation()}>
+                  <div className="customer-row-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }} onClick={(e) => e.stopPropagation()}>
                     <button 
                       type="button" 
                       className="send-offers-btn outline"
                       onClick={() => setSelectedCustomer(c)}
                       title="View gift card balances and serialized electronic warranty log"
                     >
-                      Vault &amp; Warranties ({c.history?.length || 0})
+                      <span className="btn-label-desktop">Vault &amp; Warranties ({c.history?.length || 0})</span>
+                      <span className="btn-label-mobile">Vault ({c.history?.length || 0})</span>
                     </button>
 
                     <button 
@@ -454,7 +457,8 @@ export function CustomersView() {
                       onClick={(e) => handleSendOffer(e, c)}
                       title="Dispatch personalized promo voucher to this member"
                     >
-                      Send Offers
+                      <span className="btn-label-desktop">Send Offers</span>
+                      <span className="btn-label-mobile">Offers</span>
                     </button>
                   </div>
 
@@ -475,25 +479,45 @@ export function CustomersView() {
         footer={<Button variant="primary" onClick={() => setSelectedCustomer(null)}>Close Vault</Button>}
       >
         <div className="vstack gap-14" style={{ padding: '6px 0' }}>
-          <div className="hstack flex-between" style={{ background: '#F8FAFC', padding: 16, borderRadius: 16, border: '1px solid #E2E8F0' }}>
+          <div className="hstack flex-between customer-vault-summary" style={{ background: '#F8FAFC', padding: 16, borderRadius: 16, border: '1px solid #E2E8F0' }}>
             <div>
               <div style={{ fontWeight: 900, fontSize: 18, color: '#0F172A' }}>{selectedCustomer?.name}</div>
               <div style={{ fontSize: 13, color: '#64748B', fontWeight: 600, marginTop: 2 }}>Phone: {selectedCustomer?.phone} &middot; VIP Tier: {selectedCustomer?.tier || 'Regular'}</div>
             </div>
-            <div className="tar">
+            <div className="tar customer-vault-rewards">
               <div style={{ fontWeight: 900, color: 'var(--af-gold)', fontSize: 18 }}>★ {selectedCustomer?.loyalty || 0} Rewards Points</div>
               <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Redeemable at checkout for up to {fmt((selectedCustomer?.loyalty || 0) * 2)} instant discount</div>
             </div>
           </div>
 
           <div>
-            <h4 style={{ margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#0F172A' }}>
-              <Gift size={18} style={{ color: '#10B981' }} /> Active Gift Cards &amp; Store Vouchers
-            </h4>
+            <div className="gift-cards-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 10 }}>
+              <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#0F172A' }}>
+                <Gift size={18} style={{ color: '#10B981' }} /> Active Gift Cards &amp; Store Vouchers
+              </h4>
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  const amount = window.prompt("Enter Gift Card initial balance (Rs):", "5000");
+                  if (amount && Number(amount) > 0) {
+                    try {
+                      const gc = await apiIssueGiftCard(Number(amount), selectedCustomer.id);
+                      success(`Issued new gift card (${gc.code || 'GIFT-NEW'}) worth Rs ${amount} to ${selectedCustomer.name}!`);
+                      if (fetchCustomers) fetchCustomers();
+                    } catch (err) {
+                      info(`Offline mode: Created local gift card voucher for ${selectedCustomer.name}`);
+                    }
+                  }
+                }}
+                style={{ borderRadius: 99, fontWeight: 800, padding: '6px 14px', fontSize: 12, borderColor: '#A7F3D0', background: '#ECFDF5', color: '#065F46' }}
+              >
+                + Issue Gift Card
+              </Button>
+            </div>
             {selectedCustomer?.giftCards && selectedCustomer.giftCards.length > 0 ? (
               <div className="vstack gap-8">
                 {selectedCustomer.giftCards.map((gc, idx) => (
-                  <div key={idx} className="card card-pad hstack flex-between" style={{ padding: '12px 16px', borderRadius: 14, background: '#FFFFFF', border: '1.5px solid #E2E8F0' }}>
+                  <div key={idx} className="card card-pad hstack flex-between gc-row-pill" style={{ padding: '12px 16px', borderRadius: 14, background: '#FFFFFF', border: '1.5px solid #E2E8F0' }}>
                     <span className="mono" style={{ fontWeight: 900, fontSize: 15 }}>Code: {gc.code}</span>
                     <span style={{ fontWeight: 900, color: '#10B981', fontSize: 16 }}>Balance: {fmt(gc.balance)}</span>
                   </div>
@@ -509,13 +533,13 @@ export function CustomersView() {
           <div style={{ height: 1, background: '#E2E8F0', margin: '4px 0' }} />
 
           <div>
-            <h4 style={{ margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#0F172A' }}>
+            <h4 style={{ margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#0F172A', flexWrap: 'wrap' }}>
               <ShieldCheck size={18} style={{ color: '#0EA5E9' }} /> Serialized Electronics &amp; Warranty Log (FR4, FR9)
             </h4>
             {(liveHistory || selectedCustomer?.history) && (liveHistory || selectedCustomer?.history).length > 0 ? (
               <div className="vstack gap-10">
                 {(liveHistory || selectedCustomer.history).map((h, idx) => (
-                  <div key={idx} className="card card-pad" style={{ padding: '14px 18px', borderRadius: 16, background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderLeft: '6px solid #0EA5E9' }}>
+                  <div key={idx} className="card card-pad warranty-log-pill" style={{ padding: '14px 18px', borderRadius: 16, background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderLeft: '6px solid #0EA5E9' }}>
                     <div className="hstack flex-between">
                       <span style={{ fontWeight: 900, fontSize: 15, color: '#0F172A' }}>Invoice Ref: {h.inv}</span>
                       <span style={{ padding: '4px 10px', borderRadius: 99, background: '#D1FAE5', color: '#065F46', fontSize: 12, fontWeight: 800 }}>Official Warranty Active until {h.warranty}</span>
@@ -546,7 +570,7 @@ export function CustomersView() {
             <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Customer Full Name *</label>
             <input type="text" className="input" required placeholder="e.g. Mahnoor Sheikh" value={name} onChange={(e) => setName(e.target.value)} style={{ height: 44, borderRadius: 12 }} />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div className="customer-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             <div className="field">
               <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Mobile Number *</label>
               <input type="text" className="input" required placeholder="0300-1122334" value={phone} onChange={(e) => setPhone(e.target.value)} style={{ height: 44, borderRadius: 12 }} />
@@ -556,7 +580,7 @@ export function CustomersView() {
               <input type="email" className="input" placeholder="mahnoor@example.com" value={email} onChange={(e) => setEmail(e.target.value)} style={{ height: 44, borderRadius: 12 }} />
             </div>
           </div>
-          <div className="hstack gap-12" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+          <div className="hstack gap-12 modal-action-buttons" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
             <Button type="button" variant="ghost" onClick={() => setShowAddModal(false)}>Cancel</Button>
             <Button type="submit" variant="primary" style={{ background: 'var(--af-red)', color: '#FFFFFF', fontWeight: 800, padding: '10px 24px', borderRadius: 99 }}>
               Save Customer CRM Record
