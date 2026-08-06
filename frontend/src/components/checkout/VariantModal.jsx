@@ -2,19 +2,39 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { fmt } from '../../utils/currency';
+import { apiGetProductVariants } from '../../services/api';
 
 export function VariantModal({ isOpen, product, onClose, onConfirm }) {
   const [selected, setSelected] = useState(null);
+  const [serverVariants, setServerVariants] = useState([]);
+  const [stockMap, setStockMap] = useState({});
 
   useEffect(() => {
-    if (isOpen) setSelected(null);
-  }, [isOpen]);
+    if (isOpen && product) {
+      setSelected(null);
+      setStockMap(product.variantStock || {});
+      if (product.id && navigator.onLine) {
+        apiGetProductVariants(product.id)
+          .then((data) => {
+            if (Array.isArray(data) && data.length > 0) {
+              setServerVariants(data);
+              const nextStock = { ...(product.variantStock || {}) };
+              data.forEach((v) => {
+                const k = v.color && v.size ? `${v.color}-${v.size}` : v.name || v.id;
+                nextStock[k] = typeof v.stock !== 'undefined' ? v.stock : 5;
+              });
+              setStockMap(nextStock);
+            }
+          })
+          .catch((err) => console.warn('Could not fetch real-time variants from backend:', err.message));
+      }
+    }
+  }, [isOpen, product]);
 
   if (!isOpen || !product) return null;
 
   const sizes = product.sizes || ['S', 'M', 'L', 'XL'];
   const colors = product.colors || ['Black', 'White', 'Navy'];
-  const stockMap = product.variantStock || {};
 
   const handleSelect = (variantKey) => {
     if (stockMap[variantKey] > 0) {
@@ -25,7 +45,15 @@ export function VariantModal({ isOpen, product, onClose, onConfirm }) {
   const handleAdd = () => {
     if (!selected) return;
     const formattedVariant = selected.replace('-', ' / ');
-    onConfirm(product, 1, formattedVariant);
+    let finalProduct = { ...product };
+    if (serverVariants && serverVariants.length > 0) {
+      const matched = serverVariants.find((v) => (v.color && v.size ? `${v.color}-${v.size}` : v.name) === selected || v.name === selected || v.id === selected);
+      if (matched) {
+        if (matched.price) finalProduct.price = Number(matched.price);
+        if (matched.sku) finalProduct.sku = matched.sku;
+      }
+    }
+    onConfirm(finalProduct, 1, formattedVariant);
     onClose();
   };
 

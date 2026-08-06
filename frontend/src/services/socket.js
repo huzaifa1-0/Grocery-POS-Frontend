@@ -60,6 +60,12 @@ class SocketService {
     s.on('companion-connected', callback);
   }
 
+  onStockUpdated(callback) {
+    const s = this.connect();
+    s.off('STOCK_UPDATED');
+    s.on('STOCK_UPDATED', callback);
+  }
+
   disconnect() {
     if (this.socket) {
       this.socket.disconnect();

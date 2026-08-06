@@ -3,6 +3,7 @@ import { useDrawerStore } from '../../store/useDrawerStore';
 import { useSessionStore } from '../../store/useSessionStore';
 import { useRbac } from '../../hooks/useRbac';
 import { useToast } from '../../hooks/useToast';
+import { apiGetXReport, apiGetZReport } from '../../services/api';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
@@ -130,6 +131,7 @@ export function DrawerView() {
     shifts = [],
     fetchShifts,
     reopenShift,
+    openShift,
   } = useDrawerStore();
 
   const { branch } = useSessionStore();
@@ -153,6 +155,8 @@ export function DrawerView() {
   const [showPayoutModal, setShowPayoutModal] = useState(false);
   const [showDropModal, setShowDropModal] = useState(false);
   const [showZReport, setShowZReport] = useState(false);
+  const [showXReport, setShowXReport] = useState(false);
+  const [serverReportData, setServerReportData] = useState(null);
 
   useEffect(() => {
     if (shiftOptions.length > 0 && !shiftOptions.includes(shiftSelection)) {
@@ -230,10 +234,31 @@ export function DrawerView() {
     });
   };
 
-  const handleCloseShift = () => {
+  const handleViewXReport = async () => {
+    if (sessionId && navigator.onLine) {
+      try {
+        const xReport = await apiGetXReport(sessionId);
+        setServerReportData(xReport);
+      } catch (err) {
+        console.warn('Unable to fetch authoritative X-report from server, using local snapshot:', err.message);
+      }
+    }
+    setShowXReport(true);
+    success('Generated real-time X-Report (Mid-Shift Snapshot)');
+  };
+
+  const handleCloseShift = async () => {
     if (activeDeclared === 0) {
       error('Cannot lock Z-Report with zero declared cash! Enter note tally first.');
       return;
+    }
+    if (sessionId && navigator.onLine) {
+      try {
+        const zReport = await apiGetZReport(sessionId);
+        setServerReportData(zReport);
+      } catch (err) {
+        console.warn('Unable to retrieve authoritative Z-report from backend:', err.message);
+      }
     }
     closeDrawer();
     setShowZReport(true);
@@ -341,6 +366,20 @@ export function DrawerView() {
                 style={{ fontWeight: 800, borderRadius: 99, padding: '8px 16px', fontSize: 13 }}
               >
                 Reopen Register
+              </Button>
+
+              <Button
+                variant="outline"
+                icon={Unlock}
+                onClick={() => {
+                  requireApproval('Start New Register Shift', async (mgr, pin) => {
+                    await openShift(branch?.id || 'BR-VAL', 1, openingFloat || 5000);
+                    success(`New shift opened successfully (Authorized by ${mgr})`);
+                  });
+                }}
+                style={{ fontWeight: 800, borderRadius: 99, padding: '8px 16px', fontSize: 13, background: '#EFF6FF', color: '#1D4ED8', border: '1.5px solid #BFDBFE' }}
+              >
+                Start New Shift
               </Button>
             </div>
           )}
@@ -743,26 +782,48 @@ export function DrawerView() {
               </p>
             </div>
 
-            <Button
-              variant="primary"
-              size="lg"
-              block
-              icon={Lock}
-              onClick={handleCloseShift}
-              disabled={!opened || !isCurrent || activeDeclared === 0}
-              style={{
-                height: 54,
-                fontSize: 16,
-                fontWeight: 900,
-                borderRadius: 14,
-                background: !opened || activeDeclared === 0 ? '#475569' : 'linear-gradient(135deg, var(--af-red) 0%, #E11D48 100%)',
-                color: '#FFFFFF',
-                boxShadow: !opened || activeDeclared === 0 ? 'none' : '0 6px 20px rgba(225, 29, 72, 0.4)',
-                cursor: !opened || activeDeclared === 0 ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {!opened ? 'Shift Register Already Reconciled & Closed' : activeDeclared === 0 ? 'Enter Physical Note Tally to Enable Closure' : 'Generate Z-Report & Lock Register'}
-            </Button>
+            <div style={{ display: 'flex', gap: 10, flexDirection: 'column' }}>
+              <Button
+                variant="outline"
+                size="lg"
+                block
+                icon={FileText}
+                onClick={handleViewXReport}
+                disabled={!opened || !isCurrent}
+                style={{
+                  height: 48,
+                  fontSize: 15,
+                  fontWeight: 900,
+                  borderRadius: 14,
+                  background: 'transparent',
+                  borderColor: '#475569',
+                  color: '#FFFFFF',
+                }}
+              >
+                Generate X-Report (Mid-Shift Snapshot)
+              </Button>
+
+              <Button
+                variant="primary"
+                size="lg"
+                block
+                icon={Lock}
+                onClick={handleCloseShift}
+                disabled={!opened || !isCurrent || activeDeclared === 0}
+                style={{
+                  height: 54,
+                  fontSize: 16,
+                  fontWeight: 900,
+                  borderRadius: 14,
+                  background: !opened || activeDeclared === 0 ? '#475569' : 'linear-gradient(135deg, var(--af-red) 0%, #E11D48 100%)',
+                  color: '#FFFFFF',
+                  boxShadow: !opened || activeDeclared === 0 ? 'none' : '0 6px 20px rgba(225, 29, 72, 0.4)',
+                  cursor: !opened || activeDeclared === 0 ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {!opened ? 'Shift Register Already Reconciled & Closed' : activeDeclared === 0 ? 'Enter Physical Note Tally to Enable Closure' : 'Generate Z-Report & Lock Register'}
+              </Button>
+            </div>
           </div>
 
         </div>
@@ -846,6 +907,58 @@ export function DrawerView() {
         </div>
       </Modal>
 
+      {/* DIGITAL THERMAL TAPE X-REPORT MODAL */}
+      <Modal
+        isOpen={showXReport}
+        onClose={() => setShowXReport(false)}
+        title="Mid-Shift X-Report Snapshot (Authoritative)"
+        wide
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+            <Button variant="default" icon={Printer} onClick={() => window.print()} style={{ fontWeight: 800 }}>
+              Print X-Report Tape
+            </Button>
+            <Button variant="primary" onClick={() => setShowXReport(false)} style={{ fontWeight: 800, padding: '0 28px', background: '#0F172A' }}>
+              Done
+            </Button>
+          </div>
+        }
+      >
+        <div className="thermal-z-report-paper">
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontWeight: 900, fontSize: 19, letterSpacing: 0.5 }}>SO-SWEET BAKERS &amp; DEEP GRAVITY POS</div>
+            <div style={{ fontSize: 12, fontWeight: 700, margin: '2px 0 4px', color: '#475569' }}>
+              X-REPORT &middot; INTERIM REGISTER AUDIT
+            </div>
+            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>
+              Generated: {new Date().toLocaleString()} &middot; Term ID: #POS-001 &middot; Active Shift #1
+            </div>
+          </div>
+          <div className="thermal-divider" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
+              <span>Opening Register Float:</span> <span style={{ fontWeight: 800 }}>{fmt2(serverReportData?.openingFloat ?? openingFloat)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
+              <span>Total Gross Cash Sales:</span> <span style={{ fontWeight: 800 }}>{fmt2(serverReportData?.cashSales ?? Math.max(0, expectedCash - openingFloat + totalPayouts + drops.reduce((a, b) => a + b.amount, 0)))}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#B91C1C', fontWeight: 600 }}>
+              <span>Petty Cash Payouts ({payouts.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(serverReportData?.payouts ?? totalPayouts)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#1E40AF', fontWeight: 600 }}>
+              <span>Secure Vault Safe Drops ({drops.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(serverReportData?.drops ?? drops.reduce((a, b) => a + b.amount, 0))}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 900, borderTop: '1px solid #000', paddingTop: 8, marginTop: 4, fontSize: 15 }}>
+              <span>AUTHORITATIVE EXPECTED BALANCE:</span> <span>{fmt2(serverReportData?.expectedCash ?? expectedCash)}</span>
+            </div>
+          </div>
+          <div className="thermal-divider" />
+          <div style={{ textAlign: 'center', fontSize: 11, color: '#64748B', fontWeight: 700 }}>
+            *** MID-SHIFT X-REPORT AUDIT SNAPSHOT &middot; REGISTER REMAINING OPEN ***
+          </div>
+        </div>
+      </Modal>
+
       {/* DIGITAL THERMAL TAPE Z-REPORT MODAL */}
       <Modal
         isOpen={showZReport}
@@ -883,22 +996,22 @@ export function DrawerView() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
-              <span>Opening Register Float:</span> <span style={{ fontWeight: 800 }}>{fmt2(openingFloat)}</span>
+              <span>Opening Register Float:</span> <span style={{ fontWeight: 800 }}>{fmt2(serverReportData?.openingFloat ?? openingFloat)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
-              <span>Total Gross Cash Sales:</span> <span style={{ fontWeight: 800 }}>{fmt2(Math.max(0, expectedCash - openingFloat + totalPayouts + drops.reduce((a, b) => a + b.amount, 0)))}</span>
+              <span>Total Gross Cash Sales:</span> <span style={{ fontWeight: 800 }}>{fmt2(serverReportData?.cashSales ?? Math.max(0, expectedCash - openingFloat + totalPayouts + drops.reduce((a, b) => a + b.amount, 0)))}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#B91C1C', fontWeight: 600 }}>
-              <span>Petty Cash Payouts ({payouts.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(totalPayouts)}</span>
+              <span>Petty Cash Payouts ({payouts.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(serverReportData?.payouts ?? totalPayouts)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#1E40AF', fontWeight: 600 }}>
-              <span>Secure Vault Safe Drops ({drops.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(drops.reduce((a, b) => a + b.amount, 0))}</span>
+              <span>Secure Vault Safe Drops ({drops.length}):</span> <span style={{ fontWeight: 800 }}>&minus; {fmt2(serverReportData?.drops ?? drops.reduce((a, b) => a + b.amount, 0))}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 900, borderTop: '1px solid #000', paddingTop: 8, marginTop: 4, fontSize: 15 }}>
-              <span>EXPECTED CASH BALANCE:</span> <span>{fmt2(expectedCash)}</span>
+              <span>EXPECTED CASH BALANCE:</span> <span>{fmt2(serverReportData?.expectedCash ?? expectedCash)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 900, marginTop: 2, fontSize: 15, color: '#10B981' }}>
-              <span>PHYSICAL TALLY DECLARED:</span> <span>{fmt2(declaredCash)}</span>
+              <span>PHYSICAL TALLY DECLARED:</span> <span>{fmt2(serverReportData?.declaredCash ?? declaredCash)}</span>
             </div>
           </div>
 

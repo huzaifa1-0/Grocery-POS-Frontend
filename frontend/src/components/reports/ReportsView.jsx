@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { useToast } from '../../hooks/useToast';
-import { apiGetSalesSummary, apiGetDepartmentSales } from '../../services/api';
+import { useRbac } from '../../hooks/useRbac';
+import { apiGetSalesSummary, apiGetDepartmentSales, apiVoidInvoice, apiRefundInvoice } from '../../services/api';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
 import { Modal } from '../common/Modal';
@@ -128,6 +129,7 @@ function TimeframeDropdown({ options, value, onChange }) {
 export function ReportsView() {
   const { transactions, fbrQueue, syncQueue, fetchInvoices } = useNetworkStore();
   const { success, info } = useToast();
+  const { requireApproval } = useRbac();
 
   const [kpiTimeframe, setKpiTimeframe] = useState("Today's Shifts");
   const [timeframe, setTimeframe] = useState("Today's Shifts");
@@ -141,6 +143,32 @@ export function ReportsView() {
   useEffect(() => {
     fetchInvoices();
   }, [fetchInvoices]);
+
+  const handleVoidInvoice = (inv) => {
+    requireApproval(`Void Invoice ${inv}`, async (mgr, pin) => {
+      try {
+        await apiVoidInvoice(inv, 'Void requested at POS terminal', pin);
+        success(`Invoice ${inv} voided successfully (Authorized by ${mgr})`);
+        fetchInvoices();
+        setSelectedReceipt(null);
+      } catch (err) {
+        info(`Notice: Could not reach server to void invoice (${err.message || 'Offline'})`);
+      }
+    });
+  };
+
+  const handleRefundInvoice = (inv) => {
+    requireApproval(`Refund Invoice ${inv}`, async (mgr, pin) => {
+      try {
+        await apiRefundInvoice(inv, 'Customer merchandise return & refund', pin);
+        success(`Invoice ${inv} refunded successfully (Authorized by ${mgr})`);
+        fetchInvoices();
+        setSelectedReceipt(null);
+      } catch (err) {
+        info(`Notice: Could not reach server to refund invoice (${err.message || 'Offline'})`);
+      }
+    });
+  };
 
   useEffect(() => {
     let start = '';
@@ -843,22 +871,43 @@ export function ReportsView() {
             </div>
 
             {/* MODAL FOOTER BUTTONS */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 4 }}>
-              <Button
-                variant="outline"
-                icon={Printer}
-                style={{ borderRadius: 99, fontWeight: 800, padding: '10px 20px' }}
-                onClick={() => info(`Sent receipt ${selectedReceipt.inv || selectedReceipt.id} to ESC/POS Thermal Printer!`)}
-              >
-                Print Thermal Audit Copy
-              </Button>
-              <Button
-                variant="primary"
-                style={{ borderRadius: 99, fontWeight: 800, padding: '10px 24px', background: '#0F172A', color: '#FFFFFF' }}
-                onClick={() => setSelectedReceipt(null)}
-              >
-                Done Inspecting
-              </Button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, flexWrap: 'wrap', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Button
+                  variant="outline"
+                  style={{ borderRadius: 99, fontWeight: 800, padding: '10px 18px', borderColor: '#FECACA', background: '#FEF2F2', color: '#DC2626' }}
+                  onClick={() => handleVoidInvoice(selectedReceipt.inv || selectedReceipt.id)}
+                  disabled={selectedReceipt.fbrStatus === 'VOIDED'}
+                >
+                  {selectedReceipt.fbrStatus === 'VOIDED' ? 'Already Voided' : 'Void Invoice'}
+                </Button>
+                <Button
+                  variant="outline"
+                  style={{ borderRadius: 99, fontWeight: 800, padding: '10px 18px', borderColor: '#FED7AA', background: '#FFF7ED', color: '#EA580C' }}
+                  onClick={() => handleRefundInvoice(selectedReceipt.inv || selectedReceipt.id)}
+                  disabled={selectedReceipt.fbrStatus === 'VOIDED'}
+                >
+                  Refund Items
+                </Button>
+              </div>
+
+              <div style={{ display: 'flex', gap: 12 }}>
+                <Button
+                  variant="outline"
+                  icon={Printer}
+                  style={{ borderRadius: 99, fontWeight: 800, padding: '10px 20px' }}
+                  onClick={() => info(`Sent receipt ${selectedReceipt.inv || selectedReceipt.id} to ESC/POS Thermal Printer!`)}
+                >
+                  Print Thermal Audit Copy
+                </Button>
+                <Button
+                  variant="primary"
+                  style={{ borderRadius: 99, fontWeight: 800, padding: '10px 24px', background: '#0F172A', color: '#FFFFFF' }}
+                  onClick={() => setSelectedReceipt(null)}
+                >
+                  Done Inspecting
+                </Button>
+              </div>
             </div>
           </div>
         )}

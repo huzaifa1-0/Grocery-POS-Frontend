@@ -107,6 +107,11 @@ export const apiCreateProduct = (productData) =>
 
 export const apiGetProductByBarcode = (barcode) => request(`/catalog/products/barcode/${encodeURIComponent(barcode)}`);
 export const apiGetProductByPlu = (plu) => request(`/catalog/products/plu/${encodeURIComponent(plu)}`);
+export const apiGetProductVariants = (sku) => request(`/catalog/products/${encodeURIComponent(sku)}/variants`);
+export const apiGetProductSerials = (sku, status = '') => {
+  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+  return request(`/catalog/products/${encodeURIComponent(sku)}/serials${query}`);
+};
 
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
@@ -149,6 +154,12 @@ export const apiRedeemGiftCard = (code, amount) =>
   request(`/gift-cards/${encodeURIComponent(code)}/redeem`, {
     method: 'POST',
     body: JSON.stringify({ amount }),
+  });
+
+export const apiIssueGiftCard = (balance, customerId = null) =>
+  request('/gift-cards/issue', {
+    method: 'POST',
+    body: JSON.stringify({ balance: Number(balance), customerId }),
   });
 
 // ---------------------------------------------------------------------------
@@ -209,11 +220,32 @@ export const apiGetInvoices = (branchId = '') => {
   return request(`/checkout/invoices${query}`);
 };
 
+export const apiGetInvoice = (id) => request(`/checkout/invoices/${encodeURIComponent(id)}`);
+
 export const apiGetFbrStatus = () => request('/fbr/status');
+export const apiPingFbr = () => request('/fbr/ping');
 
 export const apiFlushFbrQueue = () =>
   request('/fbr/flush', {
     method: 'POST',
+  });
+
+export const apiVoidInvoice = (id, reason, managerPin = null) =>
+  request(`/checkout/invoices/${encodeURIComponent(id)}/void`, {
+    method: 'POST',
+    body: JSON.stringify({ reason, managerPin }),
+  });
+
+export const apiRefundInvoice = (id, reason, managerPin = null) =>
+  request(`/checkout/invoices/${encodeURIComponent(id)}/refund`, {
+    method: 'POST',
+    body: JSON.stringify({ reason, managerPin }),
+  });
+
+export const apiResendReceipt = (id, method = 'Email', destination = '') =>
+  request(`/checkout/invoices/${encodeURIComponent(id)}/resend`, {
+    method: 'POST',
+    body: JSON.stringify({ method, destination }),
   });
 
 // ---------------------------------------------------------------------------
@@ -302,6 +334,18 @@ export const apiGetDrawerSession = (branchId = 'BR-VAL', register = 1, sessionId
   return request(url);
 };
 
+export const apiOpenDrawer = (branchId = 'BR-VAL', register = 1, openingFloat = 5000) =>
+  request('/drawer/open', {
+    method: 'POST',
+    body: JSON.stringify({ branchId, register: Number(register), openingFloat: Number(openingFloat) }),
+  });
+
+export const apiGetXReport = (branchId = 'BR-VAL', register = 1) =>
+  request(`/drawer/x-report?branchId=${encodeURIComponent(branchId)}&register=${Number(register)}`);
+
+export const apiGetZReport = (sessionId) =>
+  request(`/drawer/z-report/${encodeURIComponent(sessionId)}`);
+
 export const apiGetDrawerShifts = (branchId = 'BR-VAL', register = 1) =>
   request(`/drawer/shifts?branchId=${encodeURIComponent(branchId)}&register=${Number(register)}`);
 
@@ -376,4 +420,26 @@ export const apiGetDepartmentSales = (branchId = '') => {
   const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : '';
   return request(`/reports/department-sales${query}`);
 };
+
+// ---------------------------------------------------------------------------
+// 12. PAYMENT GATEWAYS & MULTI-TENDER SETTLEMENT
+// ---------------------------------------------------------------------------
+
+export const apiCardPayment = (amount, cardMasked, authCode, terminalId) =>
+  request('/payments/card', {
+    method: 'POST',
+    body: JSON.stringify({ amount: Number(amount), cardMasked, authCode, terminalId }),
+  });
+
+export const apiWalletPayment = (walletType, phoneOrAccount, amount) =>
+  request('/payments/wallet', {
+    method: 'POST',
+    body: JSON.stringify({ walletType, account: phoneOrAccount, amount: Number(amount) }),
+  });
+
+export const apiSplitPayment = (tenders, expectedTotal) =>
+  request('/payments/split', {
+    method: 'POST',
+    body: JSON.stringify({ tenders, expectedTotal: Number(expectedTotal) }),
+  });
 

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { logAudit } from '../utils/auditLogger';
-import { apiGetHeldOrders, apiHoldOrder, apiRecallOrder } from '../services/api';
+import { apiGetHeldOrders, apiHoldOrder, apiRecallOrder, apiDeleteHeldOrder } from '../services/api';
 
 export const useCartStore = create(
   persist(
@@ -151,6 +151,15 @@ export const useCartStore = create(
         // Notify backend to remove from held queue
         apiRecallOrder(id).catch((err) => console.warn('Could not remove recalled order from server queue:', err.message));
 
+        return true;
+      },
+
+      deleteHeldOrder: (id) => {
+        const { heldOrders } = get();
+        const next = heldOrders.filter((h) => h.id !== id);
+        logAudit('DELETE_HELD_ORDER', `Deleted parked transaction ${id}`);
+        set({ heldOrders: next });
+        apiDeleteHeldOrder(id).catch((err) => console.warn('Could not delete held order on server:', err.message));
         return true;
       },
 

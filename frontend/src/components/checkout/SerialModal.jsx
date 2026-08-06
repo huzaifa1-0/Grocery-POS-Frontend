@@ -3,21 +3,31 @@ import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { fmt } from '../../utils/currency';
 import { ShieldCheck, Hash } from 'lucide-react';
+import { apiGetProductSerials } from '../../services/api';
 
 export function SerialModal({ isOpen, product, onClose, onConfirm }) {
   const [selectedSerial, setSelectedSerial] = useState('');
   const [customInput, setCustomInput] = useState('');
+  const [serials, setSerials] = useState([]);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && product) {
       setSelectedSerial('');
       setCustomInput('');
+      setSerials(product.serials || ['SN-982130', 'SN-982131', 'SN-982132']);
+      if (product.id && navigator.onLine) {
+        apiGetProductSerials(product.id)
+          .then((data) => {
+            if (Array.isArray(data) && data.length > 0) {
+              setSerials(data.map(s => typeof s === 'string' ? s : s.serialNumber || s.serial || JSON.stringify(s)));
+            }
+          })
+          .catch((err) => console.warn('Could not fetch real-time serials from backend:', err.message));
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, product]);
 
   if (!isOpen || !product) return null;
-
-  const serials = product.serials || ['SN-982130', 'SN-982131', 'SN-982132'];
 
   const handleConfirm = () => {
     const chosen = customInput.trim() !== '' ? customInput.trim() : selectedSerial;

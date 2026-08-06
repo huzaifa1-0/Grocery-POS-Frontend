@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { logAudit } from '../utils/auditLogger';
-import { apiCreateInvoice, apiGetInvoices, apiFlushFbrQueue } from '../services/api';
+import { apiCreateInvoice, apiGetInvoices, apiFlushFbrQueue, apiGetInvoice } from '../services/api';
+import { useCatalogStore } from './useCatalogStore';
 
 export const useNetworkStore = create((set, get) => ({
   online: true,
@@ -75,6 +76,9 @@ export const useNetworkStore = create((set, get) => ({
               ),
             });
             console.log(`Invoice successfully recorded in backend database as ${serverRes.inv}`);
+            // Trigger post-settlement authoritative product inventory re-sync
+            const { fetchProducts } = useCatalogStore.getState();
+            if (fetchProducts) fetchProducts();
           }
         })
         .catch((err) => {
@@ -126,6 +130,51 @@ export const useNetworkStore = create((set, get) => ({
     }
 
     set({ fbrQueue: remainingQueue, transactions: updatedTransactions });
+    if (fbrQueue.length > remainingQueue.length) {
+      const { fetchProducts } = useCatalogStore.getState();
+      if (fetchProducts) fetchProducts();
+    }
+  },
+
+  pollOfflineInvoiceStatus: async () => {
+    const { transactions, online } = get();
+    if (!online || !navigator.onLine) return;
+
+    const offlineInvoices = transactions.filter(t => t.fbrStatus === 'OFFLINE_QUEUED' || t.fbrStatus === 'PENDING');
+    if (offlineInvoices.length === 0) return;
+
+    let updated = false;
+    let newTransactions = [...transactions];
+
+    for (const inv of offlineInvoices) {
+      if (!inv.inv || inv.inv.startsWith('PENDING') || inv.inv.startsWith('AF-INV')) continue;
+      try {
+        const serverData = await apiGetInvoice(inv.inv);
+        if (serverData && (serverData.fbrStatus === 'SYNCED' || serverData.fbrInvoiceNumber)) {
+          newTransactions = newTransactions.map(t =>
+            t.inv === inv.inv
+              ? { ...t, fbrStatus: 'SYNCED', fbrInvoiceNumber: serverData.fbrInvoiceNumber || t.fbrInvoiceNumber }
+              : t
+          );
+          updated = true;
+        }
+      } catch (err) {
+        // Ignore if invoice not yet processed
+      }
+    }
+
+    if (updated) {
+      set({ transactions: newTransactions });
+      console.log('Polled and reconciled offline FBR invoice statuses with backend server.');
+    }
   },
 }));
+
+if (typeof window !== 'undefined') {
+  setInterval(() => {
+    if (navigator.onLine && useNetworkStore.getState().online) {
+      useNetworkStore.getState().pollOfflineInvoiceStatus();
+    }
+  }, 30000);
+}
 

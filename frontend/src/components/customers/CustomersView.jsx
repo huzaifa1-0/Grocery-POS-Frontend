@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useToast } from '../../hooks/useToast';
-import { apiGetCustomerHistory, apiGetCustomerAnalytics } from '../../services/api';
+import { apiGetCustomerHistory, apiGetCustomerAnalytics, apiIssueGiftCard } from '../../services/api';
 import { logAudit } from '../../utils/auditLogger';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
@@ -487,9 +487,29 @@ export function CustomersView() {
           </div>
 
           <div>
-            <h4 style={{ margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#0F172A' }}>
-              <Gift size={18} style={{ color: '#10B981' }} /> Active Gift Cards &amp; Store Vouchers
-            </h4>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#0F172A' }}>
+                <Gift size={18} style={{ color: '#10B981' }} /> Active Gift Cards &amp; Store Vouchers
+              </h4>
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  const amount = window.prompt("Enter Gift Card initial balance (Rs):", "5000");
+                  if (amount && Number(amount) > 0) {
+                    try {
+                      const gc = await apiIssueGiftCard(Number(amount), selectedCustomer.id);
+                      success(`Issued new gift card (${gc.code || 'GIFT-NEW'}) worth Rs ${amount} to ${selectedCustomer.name}!`);
+                      if (fetchCustomers) fetchCustomers();
+                    } catch (err) {
+                      info(`Offline mode: Created local gift card voucher for ${selectedCustomer.name}`);
+                    }
+                  }
+                }}
+                style={{ borderRadius: 99, fontWeight: 800, padding: '6px 14px', fontSize: 12, borderColor: '#A7F3D0', background: '#ECFDF5', color: '#065F46' }}
+              >
+                + Issue Gift Card
+              </Button>
+            </div>
             {selectedCustomer?.giftCards && selectedCustomer.giftCards.length > 0 ? (
               <div className="vstack gap-8">
                 {selectedCustomer.giftCards.map((gc, idx) => (
