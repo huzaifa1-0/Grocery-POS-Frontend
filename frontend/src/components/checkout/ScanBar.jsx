@@ -25,6 +25,8 @@ export function ScanBar({ onSelectProduct }) {
   const [pairingRoomId] = useState(() => 'SCAN-' + Math.floor(1000 + Math.random() * 9000));
   const [companionStatus, setCompanionStatus] = useState('waiting'); // waiting, online
   const [lastScannedCode, setLastScannedCode] = useState(null);
+  const [customName, setCustomName] = useState('');
+  const [customPrice, setCustomPrice] = useState('250');
 
   // Unified Handler when barcode arrives (via keyboard enter, native camera, or mobile socket companion)
   const handleIncomingBarcode = async (rawCode) => {
@@ -42,8 +44,9 @@ export function ScanBar({ onSelectProduct }) {
     }
     lastProcessedCodeRef.current = { code: term, time: now, unmatched: false };
 
-    // 1. Search exact match in local catalog cache for instant speed
-    let match = products.find(
+    // 1. Search exact match in local catalog cache for instant speed (dynamically retrieve freshest state to prevent closures)
+    const liveProducts = useCatalogStore.getState().products || products;
+    let match = liveProducts.find(
       (p) => p.sku.toLowerCase() === term || (p.barcode && p.barcode.toLowerCase() === term)
     );
 
@@ -65,12 +68,12 @@ export function ScanBar({ onSelectProduct }) {
       success(`⚡ Scanned & Added: ${match.name} (Rs. ${match.price})`);
       setLastScannedCode({ match: true, name: match.name, code: rawCode, time: new Date().toLocaleTimeString() });
       lastProcessedCodeRef.current.unmatched = false;
-      if (showCameraModal) {
-        setShowCameraModal(false);
-      }
+      // Keep viewfinder open so cashier can rapidly continue scanning items
     } else {
       error(`❌ No catalog item matched barcode or SKU: "${rawCode}"`);
       setLastScannedCode({ match: false, name: `Unregistered Product (Code: ${rawCode})`, code: rawCode, time: new Date().toLocaleTimeString() });
+      setCustomName(`Scanned Item (${rawCode})`);
+      setCustomPrice('250');
       lastProcessedCodeRef.current.unmatched = true;
     }
   };
@@ -184,6 +187,151 @@ export function ScanBar({ onSelectProduct }) {
   // Dynamically build mobile companion URL using current LAN Host IP
   const mobileCompanionUrl = `${window.location.protocol}//${window.location.host}/mobile-scanner/${pairingRoomId}`;
 
+  const renderScanDiagnosticBanner = (inModal = false) => {
+    if (!lastScannedCode) return null;
+    if (!inModal && lastScannedCode.match) return null; // Outside modal, only display unregistered items needing registration
+
+    return (
+      <div style={{
+        marginTop: inModal ? 14 : 10,
+        marginBottom: inModal ? 0 : 10,
+        padding: '14px 16px',
+        width: '100%',
+        boxSizing: 'border-box',
+        background: lastScannedCode.match ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+        border: `1.5px solid ${lastScannedCode.match ? '#10B981' : '#F59E0B'}`,
+        borderRadius: 16,
+        display: 'flex',
+        flexDirection: lastScannedCode.match ? 'row' : 'column',
+        alignItems: lastScannedCode.match ? 'center' : 'stretch',
+        justifyContent: 'space-between',
+        gap: 12,
+        boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 900, color: lastScannedCode.match ? '#10B981' : '#F59E0B' }}>
+              {lastScannedCode.match ? '✅ Barcode Recognized & Added to Cart!' : '⚠️ Barcode Not Found - Quick Register'}
+            </div>
+            <div style={{ fontSize: 12.5, color: inModal ? '#F8FAFC' : '#475569', fontWeight: 700, marginTop: 2 }}>
+              {lastScannedCode.match ? lastScannedCode.name : `Scanned Barcode: ${lastScannedCode.code}`}
+            </div>
+          </div>
+          {!lastScannedCode.match && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 11, background: 'rgba(245, 158, 11, 0.2)', color: '#D97706', padding: '4px 10px', borderRadius: 99, fontWeight: 800 }}>
+                New Item
+              </span>
+              {!inModal && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLastScannedCode(null);
+                    if (lastProcessedCodeRef.current) lastProcessedCodeRef.current.unmatched = false;
+                  }}
+                  style={{ background: 'transparent', border: 'none', color: '#64748B', cursor: 'pointer', padding: 4 }}
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {!lastScannedCode.match && (
+          <div style={{
+            marginTop: 4, paddingTop: 12, borderTop: '1px dashed rgba(245, 158, 11, 0.3)',
+            display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end'
+          }}>
+            <div style={{ flex: '1 1 200px' }}>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#D97706', marginBottom: 4, textTransform: 'uppercase' }}>
+                Product Name
+              </label>
+              <input
+                type="text"
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder="Enter item name..."
+                style={{
+                  width: '100%', height: 38, padding: '0 12px',
+                  background: inModal ? '#020617' : '#FFFFFF',
+                  border: `1.5px solid ${inModal ? '#334155' : '#CBD5E1'}`,
+                  borderRadius: 10, color: inModal ? '#F8FAFC' : '#0F172A',
+                  fontSize: 13, fontWeight: 600, outline: 'none', boxSizing: 'border-box'
+                }}
+              />
+            </div>
+
+            <div style={{ flex: '0 0 120px' }}>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#D97706', marginBottom: 4, textTransform: 'uppercase' }}>
+                Price (Rs.)
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={customPrice}
+                onChange={(e) => setCustomPrice(e.target.value)}
+                placeholder="Price"
+                style={{
+                  width: '100%', height: 38, padding: '0 10px',
+                  background: inModal ? '#020617' : '#FFFFFF',
+                  border: `1.5px solid ${inModal ? '#334155' : '#CBD5E1'}`,
+                  borderRadius: 10, color: '#10B981',
+                  fontSize: 13.5, fontWeight: 800, outline: 'none', boxSizing: 'border-box'
+                }}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const numericPrice = Number(customPrice) || 0;
+                const finalName = customName.trim() || `Scanned Item (${lastScannedCode.code})`;
+                const customItem = {
+                  sku: `SCAN-${lastScannedCode.code.slice(-6)}`,
+                  barcode: lastScannedCode.code,
+                  name: finalName,
+                  price: numericPrice,
+                  dept: 'nonfood',
+                  kind: 'std',
+                  tax: 'standard',
+                  stock: 100,
+                  icon: '📦',
+                };
+                if (addProduct) {
+                  await addProduct(customItem);
+                }
+                onSelectProduct(customItem);
+                success(`Registered "${finalName}" at Rs. ${numericPrice} & added to Cart!`);
+                
+                if (inModal) {
+                  setLastScannedCode({
+                    match: true,
+                    name: `${finalName} (Rs. ${numericPrice})`,
+                    code: lastScannedCode.code,
+                    time: new Date().toLocaleTimeString()
+                  });
+                } else {
+                  setLastScannedCode(null);
+                }
+                if (lastProcessedCodeRef.current) {
+                  lastProcessedCodeRef.current = { code: null, time: 0, unmatched: false };
+                }
+              }}
+              style={{
+                height: 38, padding: '0 18px', background: '#10B981', color: '#FFFFFF', border: 'none',
+                borderRadius: 10, fontSize: 13, fontWeight: 800, cursor: 'pointer', flexShrink: 0,
+                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)', transition: '0.15s'
+              }}
+            >
+              ✓ Save & Add to Cart
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <>
     <div className="scanbar-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, width: '100%', flexShrink: 0 }}>
@@ -238,6 +386,8 @@ export function ScanBar({ onSelectProduct }) {
       </div>
     </div>
 
+    {/* INLINE REGISTRATION FORM FOR EXTERNAL BARCODE GUNS / SEARCH BAR */}
+    {renderScanDiagnosticBanner(false)}
 
       {/* --- MODAL 1: OPTION 2 NATIVE CAMERA SCANNER --- */}
       {showCameraModal && (
@@ -283,54 +433,7 @@ export function ScanBar({ onSelectProduct }) {
             </div>
 
             {/* REAL-TIME SCAN DIAGNOSTICS & RESULT BANNER */}
-            {lastScannedCode && (
-              <div style={{
-                marginTop: 14, padding: '12px 14px',
-                background: lastScannedCode.match ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                border: `1.5px solid ${lastScannedCode.match ? '#10B981' : '#F59E0B'}`,
-                borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10
-              }}>
-                <div>
-                  <div style={{ fontSize: 13.5, fontWeight: 900, color: lastScannedCode.match ? '#34D399' : '#FBBF24' }}>
-                    {lastScannedCode.match ? '✅ Barcode Recognized & Added to Cart!' : '⚠️ Barcode Read! (Not in Database)'}
-                  </div>
-                  <div style={{ fontSize: 12, color: '#F8FAFC', fontWeight: 700, marginTop: 2 }}>
-                    {lastScannedCode.name}
-                  </div>
-                </div>
-                {!lastScannedCode.match && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const customItem = {
-                        sku: `SCAN-${lastScannedCode.code.slice(-6)}`,
-                        barcode: lastScannedCode.code,
-                        name: `Scanned Item (${lastScannedCode.code})`,
-                        price: 250,
-                        dept: 'nonfood',
-                        kind: 'std',
-                        tax: 'standard',
-                        stock: 100,
-                        icon: '📦',
-                      };
-                      if (addProduct) {
-                        addProduct(customItem);
-                      }
-                      onSelectProduct(customItem);
-                      success(`Registered new item to Catalog & added to Cart!`);
-                      setShowCameraModal(false);
-                      setLastScannedCode(null);
-                      if (lastProcessedCodeRef.current) {
-                        lastProcessedCodeRef.current.unmatched = false;
-                      }
-                    }}
-                    style={{ padding: '8px 12px', background: '#F59E0B', color: '#0F172A', border: 'none', borderRadius: 10, fontSize: 11.5, fontWeight: 900, cursor: 'pointer', flexShrink: 0 }}
-                  >
-                    ➕ Quick Add (Rs. 250)
-                  </button>
-                )}
-              </div>
-            )}
+            {renderScanDiagnosticBanner(true)}
 
             <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <div style={{ flex: 1, padding: '12px 14px', background: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.3)', borderRadius: 14, fontSize: 12.5, color: '#38BDF8', display: 'flex', alignItems: 'center', gap: 10 }}>
