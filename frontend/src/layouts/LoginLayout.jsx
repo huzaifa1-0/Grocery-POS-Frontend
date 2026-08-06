@@ -4,7 +4,7 @@ import { useToast } from '../hooks/useToast';
 import { MapPin, User, Mail, Lock, ArrowLeft, ShieldCheck } from 'lucide-react';
 
 // Import the local POS checkout image asset for the left banner
-import leftsidePosImg from '../assets/leftside-POS-image.jpg';
+import leftsidePosImg from '../assets/leftside-POS-image.png';
 
 export function LoginLayout() {
   const {
