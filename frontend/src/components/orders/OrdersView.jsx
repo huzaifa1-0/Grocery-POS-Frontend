@@ -141,47 +141,46 @@ export function OrdersView() {
 
   return (
     <div className="orders-dashboard-layout">
-
       {/* TOP HEADER BAR & CONTROLS */}
-      <div className="inventory-header-bar" style={{ borderRadius: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--af-red)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', boxShadow: '0 6px 16px rgba(200, 16, 46, 0.25)' }}>
+      <div className="inventory-header-bar orders-main-header" style={{ borderRadius: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
+          <div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--af-red)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', boxShadow: '0 6px 16px rgba(200, 16, 46, 0.25)', flexShrink: 0 }}>
             <ShoppingBag size={28} />
           </div>
-          <div>
-            <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0 }}>
+          <div style={{ minWidth: 0 }}>
+            <h2 className="orders-header-title" style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0, lineHeight: 1.2 }}>
               Omnichannel Orders &amp; Fulfillment Tower
             </h2>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div className="orders-top-controls" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
             <Button
               variant="outline"
               icon={RefreshCw}
-              style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155' }}
+              style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155', justifyContent: 'center' }}
               onClick={() => {
                 fetchOrders();
                 info('Synchronized live eCommerce web catalog queue & WhatsApp ordering engine with SQLite server database.');
               }}
             >
-              Sync Web Orders
+              <span className="btn-label-desktop">Sync Web Orders</span>
+              <span className="btn-label-mobile">Sync Orders</span>
             </Button>
             <Button
               variant="primary"
               icon={Printer}
-              style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 22px', borderRadius: 99 }}
+              style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 22px', borderRadius: 99, justifyContent: 'center' }}
               onClick={() => {
                 logAudit('ORDER_MANIFEST', 'Dispatched automated daily fulfillment manifest to thermal printers');
                 success('Dispatched automated batch packing tags to warehouse thermal printers!');
               }}
             >
-              Print Daily Manifest
+              <span className="btn-label-desktop">Print Daily Manifest</span>
+              <span className="btn-label-mobile">Print Manifest</span>
             </Button>
         </div>
-
       </div>
-
 
       {/* TOP ANALYTICS TWIN-CARDS ROW */}
       <div className="orders-analytics-grid">
@@ -231,8 +230,8 @@ export function OrdersView() {
 
             {/* BAR CHART GRAPH DISPLAY */}
             <div className="analytics-scroll-container">
-              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 210, paddingTop: 20, minWidth: 480 }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 28, paddingRight: 4 }}>
+              <div className="pipeline-chart-inner" style={{ display: 'flex', gap: 10, alignItems: 'flex-end', height: 210, paddingTop: 20, width: '100%', minWidth: '100%', boxSizing: 'border-box' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 36, paddingRight: 4, flexShrink: 0 }}>
                     <span>100%</span>
                     <span>75%</span>
                     <span>50%</span>
@@ -240,15 +239,18 @@ export function OrdersView() {
                     <span>0%</span>
                   </div>
 
-                  <div style={{ flex: 1, display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '100%', paddingBottom: 6, borderBottom: '2px dotted #94A3B8', position: 'relative' }}>
+                  <div style={{ flex: 1, display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '100%', paddingBottom: 6, borderBottom: '2px dotted #94A3B8', position: 'relative', minWidth: 0, gap: 4 }}>
                     {stageBars.map((b, idx) => {
                       const heightPx = totalOrdersCount === 0 ? 0 : (b.pct / 100) * 135;
                       return (
-                        <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
+                        <div key={idx} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
                           <div
                             title={`${b.label}: ${b.count} live orders (${b.pct}%)`}
+                            className="pipeline-bar"
                             style={{
-                              width: 46,
+                              width: '100%',
+                              maxWidth: 42,
+                              minWidth: 18,
                               height: totalOrdersCount === 0 ? 16 : Math.max(24, heightPx),
                               background: b.active ? 'linear-gradient(180deg, var(--af-red) 0%, #E11D48 100%)' : '#F1F5F9',
                               border: totalOrdersCount === 0 ? '1px dashed #CBD5E1' : 'none',
@@ -268,11 +270,11 @@ export function OrdersView() {
                               <div key={s} style={{ width: '100%', height: 1.5, background: '#FFFFFF', opacity: 0.4 }} />
                             ))}
                           </div>
-                          <div style={{ textAlign: 'center' }}>
-                            <span style={{ display: 'block', fontSize: 12.5, fontWeight: 800, color: b.active ? 'var(--af-red)' : '#475569', whiteSpace: 'nowrap' }}>
+                          <div style={{ textAlign: 'center', width: '100%' }}>
+                            <span className="pipeline-bar-label" style={{ display: 'block', fontSize: 12, fontWeight: 800, color: b.active ? 'var(--af-red)' : '#475569', lineHeight: 1.2 }}>
                               {b.label}
                             </span>
-                            <span style={{ fontSize: 11, fontWeight: 700, color: '#64748B' }}>
+                            <span style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#64748B', marginTop: 2 }}>
                               {b.count} ({b.pct}%)
                             </span>
                           </div>
@@ -330,8 +332,8 @@ export function OrdersView() {
 
                 {/* AREA WAVE CHART DISPLAY */}
                 <div className="analytics-scroll-container">
-                  <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 155, paddingTop: 45, minWidth: 480 }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 16, paddingRight: 4 }}>
+                  <div className="sla-chart-inner" style={{ display: 'flex', gap: 10, alignItems: 'flex-end', height: 155, paddingTop: 45, width: '100%', minWidth: '100%', boxSizing: 'border-box' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontSize: 11.5, fontWeight: 700, color: '#94A3B8', paddingBottom: 16, paddingRight: 4, flexShrink: 0 }}>
                       <span>100%</span>
                       <span>80%</span>
                       <span>60%</span>
@@ -339,16 +341,16 @@ export function OrdersView() {
                       <span>20%</span>
                     </div>
 
-                    <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '2px dotted #94A3B8', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6 }}>
+                    <div style={{ flex: 1, height: '100%', position: 'relative', borderBottom: '2px dotted #94A3B8', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingBottom: 6, minWidth: 0 }}>
 
                       {/* CALLOUT BADGE ABOVE SLA PEAK */}
-                      <div style={{ position: 'absolute', top: 10, left: '72%', transform: 'translateX(-50%)', background: '#FEF2F2', border: '1.5px solid var(--af-red)', borderRadius: 12, padding: '4px 10px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+                      <div className="sla-callout-badge" style={{ position: 'absolute', top: 6, left: '68%', transform: 'translateX(-50%)', background: '#FEF2F2', border: '1.5px solid var(--af-red)', borderRadius: 12, padding: '4px 10px', boxShadow: '0 4px 14px rgba(200, 16, 46, 0.15)', zIndex: 5, textAlign: 'center', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
                         <div style={{ fontSize: 10, fontWeight: 900, color: 'var(--af-red)' }}>SLA COMPLIANCE</div>
                         <div style={{ fontSize: 13.5, fontWeight: 900, color: '#0F172A' }}>{currentSla.pct} On-Time</div>
                         <div style={{ fontSize: 9.5, color: '#64748B', fontWeight: 700 }}>Avg: {currentSla.time}</div>
                       </div>
 
-                      <svg width="100%" height="80" viewBox="0 0 490 80" style={{ overflow: 'hidden', width: '100%' }}>
+                      <svg width="100%" height="80" viewBox="0 0 490 80" preserveAspectRatio="none" style={{ overflow: 'hidden', width: '100%' }}>
                         <defs>
                           <linearGradient id="afSlaGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="var(--af-red)" stopOpacity="0.25" />
@@ -361,12 +363,12 @@ export function OrdersView() {
                         <line x1="380" y1={currentSla.dotY + 6} x2="380" y2="80" stroke="var(--af-red)" strokeWidth="1.5" strokeDasharray="3 3" />
                       </svg>
 
-                      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, fontSize: 12, fontWeight: 800, color: '#475569', padding: '0 10px', zIndex: 2 }}>
-                        <span>Web Store</span>
-                        <span>WhatsApp</span>
-                        <span>Click&amp;Collect</span>
-                        <span style={{ color: 'var(--af-red)', fontWeight: 900 }}>Express Fleet</span>
-                        <span>Partner B2B</span>
+                      <div className="sla-x-labels" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', gap: 2, fontSize: 11.5, fontWeight: 800, color: '#475569', padding: '0 2px', zIndex: 2, boxSizing: 'border-box' }}>
+                        <span><span className="btn-label-desktop">Web Store</span><span className="btn-label-mobile">Web</span></span>
+                        <span><span className="btn-label-desktop">WhatsApp</span><span className="btn-label-mobile">WaApp</span></span>
+                        <span><span className="btn-label-desktop">Click&amp;Collect</span><span className="btn-label-mobile">Collect</span></span>
+                        <span style={{ color: 'var(--af-red)', fontWeight: 900 }}><span className="btn-label-desktop">Express Fleet</span><span className="btn-label-mobile">Express</span></span>
+                        <span><span className="btn-label-desktop">Partner B2B</span><span className="btn-label-mobile">B2B</span></span>
                       </div>
                     </div>
                   </div>
@@ -380,16 +382,16 @@ export function OrdersView() {
       <div className="orders-main-grid">
 
               {/* ===================== LEFT COLUMN: MASTER FULFILLMENT FEED ===================== */}
-              <div className="inventory-section-card" style={{ padding: '24px 28px', minWidth: 0, boxSizing: 'border-box' }}>
+              <div className="inventory-section-card orders-queue-container" style={{ padding: '24px 28px', minWidth: 0, boxSizing: 'border-box' }}>
 
                 {/* SECTION HEADER & SEARCH FILTER */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, paddingBottom: 14, borderBottom: '1px dashed #E2E8F0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div style={{ width: 42, height: 42, borderRadius: 14, background: '#EFF6FF', color: '#2563EB', border: '1.5px solid rgba(37,99,235,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="orders-queue-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, paddingBottom: 14, borderBottom: '1px dashed #E2E8F0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                    <div style={{ width: 42, height: 42, borderRadius: 14, background: '#EFF6FF', color: '#2563EB', border: '1.5px solid rgba(37,99,235,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <Package size={22} strokeWidth={2.4} />
                     </div>
-                    <div>
-                      <h3 style={{ fontSize: 20, fontWeight: 900, color: '#0F172A', margin: 0 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <h3 className="orders-queue-title" style={{ fontSize: 20, fontWeight: 900, color: '#0F172A', margin: 0, lineHeight: 1.2 }}>
                         Active Customer Orders Queue
                       </h3>
                       <span style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>
@@ -399,8 +401,8 @@ export function OrdersView() {
                   </div>
 
                   {/* LIVE SEARCH FILTER INPUT & ACCESSIBLE QUEUE ACTIONS */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', minWidth: 200, maxWidth: '100%' }}>
-                    <div style={{ position: 'relative', width: 220, minWidth: 150 }}>
+                  <div className="orders-queue-actions" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', maxWidth: '100%' }}>
+                    <div className="orders-search-input-box" style={{ position: 'relative', width: 220, minWidth: 150 }}>
                       <Search size={16} style={{ position: 'absolute', left: 14, top: 12, color: '#94A3B8' }} />
                       <input
                         type="text"
@@ -415,7 +417,7 @@ export function OrdersView() {
                     <Button
                       variant="outline"
                       icon={RefreshCw}
-                      style={{ fontWeight: 800, padding: '10px 16px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155', fontSize: 12.5, height: 40 }}
+                      style={{ fontWeight: 800, padding: '10px 16px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155', fontSize: 12.5, height: 40, justifyContent: 'center' }}
                       onClick={() => info('Synchronized live eCommerce web catalog queue & WhatsApp ordering engine.')}
                     >
                       Sync
@@ -423,10 +425,11 @@ export function OrdersView() {
                     <Button
                       variant="primary"
                       icon={Printer}
-                      style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 16px', borderRadius: 99, fontSize: 12.5, height: 40 }}
+                      style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 16px', borderRadius: 99, fontSize: 12.5, height: 40, justifyContent: 'center' }}
                       onClick={() => success('Dispatched automated batch packing tags to warehouse thermal printers!')}
                     >
-                      Print Manifest
+                      <span className="btn-label-desktop">Print Manifest</span>
+                      <span className="btn-label-mobile">Print</span>
                     </Button>
                   </div>
 
@@ -686,7 +689,7 @@ export function OrdersView() {
                               </div>
 
                               {/* BOTTOM ACTION BAR */}
-                              <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10, paddingTop: 6 }}>
+                              <div className="order-details-action-bar" style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10, paddingTop: 6 }}>
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -734,8 +737,9 @@ export function OrdersView() {
                     className="inventory-main-btn"
                     onClick={() => success('Exported full batch fulfillment packing list to store operations PDF!')}
                   >
-                    <ClipboardList size={22} />
-                    Export Batch Fulfillment List
+                    <ClipboardList size={20} style={{ flexShrink: 0 }} />
+                    <span className="btn-label-desktop">Export Batch Fulfillment List</span>
+                    <span className="btn-label-mobile">Export Fulfillment List</span>
                   </button>
                 </div>
 

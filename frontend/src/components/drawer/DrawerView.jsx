@@ -318,11 +318,11 @@ export function DrawerView() {
           </div>
 
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div className="drawer-top-controls" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
 
           {opened && isCurrent ? (
             <div
+              className="register-active-badge"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -336,12 +336,14 @@ export function DrawerView() {
                 fontSize: 13.5,
               }}
             >
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981', display: 'inline-block', boxShadow: '0 0 8px #10B981' }} />
-              <span>REGISTER OPEN &amp; ACTIVE</span>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981', display: 'inline-block', boxShadow: '0 0 8px #10B981', flexShrink: 0 }} />
+              <span className="btn-label-desktop">REGISTER OPEN &amp; ACTIVE</span>
+              <span className="btn-label-mobile">ACTIVE REGISTER</span>
             </div>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="drawer-top-controls" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}>
               <div
+                className="register-active-badge"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -355,8 +357,9 @@ export function DrawerView() {
                   fontSize: 13.5,
                 }}
               >
-                <Lock size={16} style={{ color: '#DC2626' }} />
-                <span>SHIFT Z-REPORT LOCKED</span>
+                <Lock size={16} style={{ color: '#DC2626', flexShrink: 0 }} />
+                <span className="btn-label-desktop">SHIFT Z-REPORT LOCKED</span>
+                <span className="btn-label-mobile">SHIFT LOCKED</span>
               </div>
               
               <Button
@@ -365,7 +368,8 @@ export function DrawerView() {
                 onClick={handleReopenShift}
                 style={{ fontWeight: 800, borderRadius: 99, padding: '8px 16px', fontSize: 13 }}
               >
-                Reopen Register
+                <span className="btn-label-desktop">Reopen Register</span>
+                <span className="btn-label-mobile">Reopen Till</span>
               </Button>
 
               <Button
@@ -379,7 +383,8 @@ export function DrawerView() {
                 }}
                 style={{ fontWeight: 800, borderRadius: 99, padding: '8px 16px', fontSize: 13, background: '#EFF6FF', color: '#1D4ED8', border: '1.5px solid #BFDBFE' }}
               >
-                Start New Shift
+                <span className="btn-label-desktop">Start New Shift</span>
+                <span className="btn-label-mobile">Start Shift</span>
               </Button>
             </div>
           )}
@@ -390,18 +395,19 @@ export function DrawerView() {
             onClick={() => setShowZReport(true)}
             style={{ fontWeight: 800, borderRadius: 99, padding: '9px 18px', fontSize: 13, background: '#F8FAFC' }}
           >
-            View Z-Report Archive
+            <span className="btn-label-desktop">View Z-Report Archive</span>
+            <span className="btn-label-mobile">Z-Report Archive</span>
           </Button>
         </div>
       </div>
 
       {/* HERO ANALYTICS KPI TIER CONTAINER */}
-      <div className="report-chart-card" style={{ padding: '24px 28px', height: 'auto' }}>
+      <div className="report-chart-card" style={{ height: 'auto', minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
         <div className="report-chart-header" style={{ borderBottom: '1px dashed #E2E8F0', paddingBottom: 16 }}>
-          <div>
-            <h3 className="report-chart-title">
-              <ShieldCheck size={22} style={{ color: 'var(--af-red)' }} />
-              Shift Financial Summary &amp; Live Reconciliation Vault
+          <div style={{ minWidth: 0, width: '100%' }}>
+            <h3 className="report-chart-title" style={{ flexWrap: 'wrap' }}>
+              <ShieldCheck size={22} style={{ color: 'var(--af-red)', flexShrink: 0 }} />
+              <span>Shift Financial Summary &amp; Live Reconciliation Vault</span>
             </h3>
             <p className="muted" style={{ fontSize: 13, margin: '4px 0 0 0', fontWeight: 600 }}>
               Real-time cash accumulation, vault drop safeguards, and banknote variance tracking
@@ -528,26 +534,26 @@ export function DrawerView() {
       <div className="drawer-tally-grid">
         
         {/* LEFT COLUMN: PHYSICAL BANKNOTE & COIN TALLY HUB */}
-        <div className="report-chart-card" style={{ height: 'auto', display: 'flex', flexDirection: 'column' }}>
-          <div className="report-chart-header" style={{ flexWrap: 'wrap', gap: 10 }}>
-            <div>
-              <h3 className="report-chart-title">
-                <Coins size={22} style={{ color: '#10B981' }} />
-                Physical Banknote &amp; Till Coin Tally
+        <div className="report-chart-card" style={{ height: 'auto', display: 'flex', flexDirection: 'column', minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
+          <div className="report-chart-header" style={{ flexWrap: 'wrap', gap: 12, width: '100%' }}>
+            <div style={{ minWidth: 0, width: '100%' }}>
+              <h3 className="report-chart-title" style={{ flexWrap: 'wrap' }}>
+                <Coins size={22} style={{ color: '#10B981', flexShrink: 0 }} />
+                <span>Physical Banknote &amp; Till Coin Tally</span>
               </h3>
               <p className="muted" style={{ fontSize: 12.5, margin: '2px 0 0', fontWeight: 600 }}>
                 Enter physical count of paper note currency and loose retail coins present in cash till
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', width: '100%' }}>
               <Button
                 variant="outline"
                 size="sm"
                 icon={RotateCcw}
                 onClick={handleResetTally}
                 disabled={!isCurrent}
-                style={{ fontSize: 12, padding: '6px 10px', fontWeight: 800, borderRadius: 8 }}
+                style={{ fontSize: 12, padding: '6px 14px', fontWeight: 800, borderRadius: 8, flex: '1 1 auto' }}
               >
                 Clear
               </Button>
@@ -559,20 +565,22 @@ export function DrawerView() {
                 disabled={!isCurrent || !opened}
                 style={{
                   fontSize: 12.5,
-                  padding: '6px 14px',
+                  padding: '6px 16px',
                   fontWeight: 900,
                   borderRadius: 99,
                   background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
                   color: '#FFFFFF',
                   boxShadow: '0 4px 12px rgba(217, 119, 6, 0.3)',
+                  flex: '2 1 auto',
                 }}
               >
-                Auto-Match Expected
+                <span className="btn-label-desktop">Auto-Match Expected</span>
+                <span className="btn-label-mobile">Auto-Match</span>
               </Button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14, flex: 1 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14, flex: 1, minWidth: 0, width: '100%' }}>
             {[5000, 1000, 500, 100, 50, 20, 10, 'coins'].map((denom) => {
               const isCoin = denom === 'coins';
               const label = isCoin ? 'Loose Retail & Coins (Rs)' : `Rs ${denom.toLocaleString()} Note`;
@@ -581,8 +589,8 @@ export function DrawerView() {
               const subtotal = mult * count;
 
               return (
-                <div key={denom} className="currency-denom-pill">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div key={denom} className="currency-denom-pill" style={{ minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, width: '100%' }}>
                     <div
                       style={{
                         width: 38,
@@ -596,20 +604,21 @@ export function DrawerView() {
                         fontWeight: 900,
                         fontSize: isCoin ? 14 : 13,
                         border: isCoin ? '1px solid #FDE68A' : '1px solid #BFDBFE',
+                        flexShrink: 0,
                       }}
                     >
                       {isCoin ? '©' : `Rs`}
                     </div>
-                    <div>
-                      <div style={{ fontWeight: 800, fontSize: 14.5, color: '#0F172A' }}>{label}</div>
-                      <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 600 }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontWeight: 800, fontSize: 14.5, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</div>
+                      <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {isCoin ? 'Direct monetary sum in Rupees' : `Value Multiplier: × ${mult}`}
                       </div>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 14, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       <span style={{ fontSize: 12, fontWeight: 700, color: '#64748B' }}>{isCoin ? 'Rs:' : 'Qty:'}</span>
                       <input
                         type="number"
@@ -621,8 +630,8 @@ export function DrawerView() {
                         onChange={(e) => handleDenomChange(denom, e.target.value)}
                       />
                     </div>
-                    <div style={{ minWidth: 110, textAlign: 'right', fontFamily: 'var(--font-mono, monospace)' }}>
-                      <div style={{ fontSize: 15, fontWeight: 900, color: subtotal > 0 ? '#0F172A' : '#94A3B8' }}>
+                    <div style={{ textAlign: 'right', fontFamily: 'var(--font-mono, monospace)', minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 900, color: subtotal > 0 ? '#0F172A' : '#94A3B8', whiteSpace: 'nowrap' }}>
                         {fmt(subtotal)}
                       </div>
                       <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>Subtotal</div>
@@ -634,6 +643,7 @@ export function DrawerView() {
           </div>
 
           <div
+            className="drawer-tally-summary-box"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -644,11 +654,14 @@ export function DrawerView() {
               borderRadius: 16,
               marginTop: 18,
               boxShadow: '0 6px 20px rgba(15, 23, 42, 0.25)',
+              minWidth: 0,
+              width: '100%',
+              boxSizing: 'border-box',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <ShieldCheck size={24} style={{ color: '#10B981' }} />
-              <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+              <ShieldCheck size={24} style={{ color: '#10B981', flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 12, color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
                   Total Physical Currency Declared
                 </div>
@@ -678,7 +691,7 @@ export function DrawerView() {
               </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div className="shift-operations-actions" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <Button
                 variant="outline-red"
                 block
@@ -686,7 +699,8 @@ export function DrawerView() {
                 disabled={!opened || !isCurrent}
                 style={{ fontWeight: 800, height: 48, borderRadius: 12, fontSize: 14 }}
               >
-                &minus; Petty Cash Payout
+                <span className="btn-label-desktop">&minus; Petty Cash Payout</span>
+                <span className="btn-label-mobile">&minus; Petty Cash</span>
               </Button>
               <Button
                 variant="gold"
@@ -704,7 +718,8 @@ export function DrawerView() {
                   boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
                 }}
               >
-                🔒 Secure Safe Drop
+                <span className="btn-label-desktop">🔒 Secure Safe Drop</span>
+                <span className="btn-label-mobile">🔒 Safe Drop</span>
               </Button>
             </div>
           </div>
@@ -782,7 +797,7 @@ export function DrawerView() {
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: 10, flexDirection: 'column' }}>
+            <div className="shift-closure-actions" style={{ display: 'flex', gap: 10, flexDirection: 'column' }}>
               <Button
                 variant="outline"
                 size="lg"
@@ -800,7 +815,8 @@ export function DrawerView() {
                   color: '#FFFFFF',
                 }}
               >
-                Generate X-Report (Mid-Shift Snapshot)
+                <span className="btn-label-desktop">Generate X-Report (Mid-Shift Snapshot)</span>
+                <span className="btn-label-mobile">Generate X-Report</span>
               </Button>
 
               <Button
@@ -821,7 +837,12 @@ export function DrawerView() {
                   cursor: !opened || activeDeclared === 0 ? 'not-allowed' : 'pointer',
                 }}
               >
-                {!opened ? 'Shift Register Already Reconciled & Closed' : activeDeclared === 0 ? 'Enter Physical Note Tally to Enable Closure' : 'Generate Z-Report & Lock Register'}
+                <span className="btn-label-desktop">
+                  {!opened ? 'Shift Register Already Reconciled & Closed' : activeDeclared === 0 ? 'Enter Physical Note Tally to Enable Closure' : 'Generate Z-Report & Lock Register'}
+                </span>
+                <span className="btn-label-mobile">
+                  {!opened ? 'Already Closed' : activeDeclared === 0 ? 'Enter Note Tally to Close' : 'Lock Z-Report & Close'}
+                </span>
               </Button>
             </div>
           </div>

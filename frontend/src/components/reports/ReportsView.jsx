@@ -267,7 +267,7 @@ export function ReportsView() {
     <div className="reports-dashboard-layout">
       
       {/* TOP HEADER BAR & CONTROLS */}
-      <div className="inventory-header-bar">
+      <div className="inventory-header-bar inventory-main-header" style={{ borderRadius: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <div
             style={{
@@ -280,6 +280,7 @@ export function ReportsView() {
               justifyContent: 'center',
               color: '#FFFFFF',
               boxShadow: '0 6px 16px rgba(200, 16, 46, 0.28)',
+              flexShrink: 0,
             }}
           >
             <BarChart3 size={28} />
@@ -292,7 +293,7 @@ export function ReportsView() {
 
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div className="reports-top-controls" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
 
           <Button
             variant="outline"
@@ -307,7 +308,8 @@ export function ReportsView() {
             }}
             onClick={handleExportAuditCSV}
           >
-            Export Audit CSV
+            <span className="btn-label-desktop">Export Audit CSV</span>
+            <span className="btn-label-mobile">Export CSV</span>
           </Button>
 
           {fbrQueue.length > 0 ? (
@@ -327,13 +329,16 @@ export function ReportsView() {
                 success('Batch synchronized all buffered offline invoices with FBR IRIS Live Feed!');
               }}
             >
-              Sync Offline Queue ({fbrQueue.length})
+              <span className="btn-label-desktop">Sync Offline Queue ({fbrQueue.length})</span>
+              <span className="btn-label-mobile">Sync ({fbrQueue.length})</span>
             </Button>
           ) : (
             <div
+              className="fbr-synced-badge"
               style={{
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 8,
                 padding: '10px 20px',
                 background: '#ECFDF5',
@@ -344,8 +349,9 @@ export function ReportsView() {
                 fontSize: 13.5,
               }}
             >
-              <CheckCircle2 size={18} style={{ color: '#10B981' }} />
-              <span>FBR IRIS Live Synced</span>
+              <CheckCircle2 size={18} style={{ color: '#10B981', flexShrink: 0 }} />
+              <span className="btn-label-desktop">FBR IRIS Live Synced</span>
+              <span className="btn-label-mobile">FBR Live Synced</span>
             </div>
           )}
         </div>
@@ -564,27 +570,29 @@ export function ReportsView() {
               </ResponsiveContainer>
             </div>
 
-            {/* DEPARTMENT LEGENDS PILLS ON RIGHT (SIDE BY SIDE) */}
-            <div style={{ flex: '1 1 230px', display: 'flex', flexDirection: 'column', gap: 7 }}>
+            <div className="dept-legend-list" style={{ flex: '1 1 230px', display: 'flex', flexDirection: 'column', gap: 8 }}>
               {deptData.map((d) => (
                 <div
                   key={d.name}
+                  className="dept-legend-pill"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '8px 14px',
+                    padding: '10px 14px',
                     background: '#F8FAFC',
                     borderRadius: 12,
                     border: '1px solid #E2E8F0',
+                    flexWrap: 'wrap',
+                    gap: 12,
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 12.5, color: '#0F172A' }}>
-                    <span style={{ width: 11, height: 11, borderRadius: '50%', background: d.color, display: 'inline-block' }} />
-                    <span>{d.name}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 12.5, color: '#0F172A', minWidth: 0 }}>
+                    <span style={{ width: 11, height: 11, borderRadius: '50%', background: d.color, display: 'inline-block', flexShrink: 0 }} />
+                    <span style={{ wordBreak: 'break-word' }}>{d.name}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 12, fontWeight: 900, color: '#0F172A' }}>{fmt2(d.value)} ({d.share})</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end', marginLeft: 'auto' }}>
+                    <span style={{ fontSize: 12, fontWeight: 900, color: '#0F172A', whiteSpace: 'nowrap' }}>{fmt2(d.value)} ({d.share})</span>
                     <span
                       style={{
                         fontSize: 11,
@@ -593,6 +601,7 @@ export function ReportsView() {
                         borderRadius: 99,
                         background: d.growth.startsWith('+') ? '#DCFCE7' : '#FEE2E2',
                         color: d.growth.startsWith('+') ? '#166534' : '#991B1B',
+                        whiteSpace: 'nowrap',
                       }}
                     >
                       {d.growth}
@@ -621,10 +630,10 @@ export function ReportsView() {
           {/* FILTER TABS */}
           <div className="audit-filter-tabs">
             {[
-              { id: 'all', label: `All Invoices (${rawAuditInvoices.length})` },
-              { id: 'synced', label: 'Synced Tier-1' },
-              { id: 'offline', label: `Offline Buffered (${rawAuditInvoices.filter(i => i.fbrStatus !== 'SYNCED').length})` },
-              { id: 'highval', label: 'High Value > Rs 10k' },
+              { id: 'all', label: `All Invoices (${rawAuditInvoices.length})`, shortLabel: `All (${rawAuditInvoices.length})` },
+              { id: 'synced', label: 'Synced Tier-1', shortLabel: 'Synced' },
+              { id: 'offline', label: `Offline Buffered (${rawAuditInvoices.filter(i => i.fbrStatus !== 'SYNCED').length})`, shortLabel: `Offline (${rawAuditInvoices.filter(i => i.fbrStatus !== 'SYNCED').length})` },
+              { id: 'highval', label: 'High Value > Rs 10k', shortLabel: '> Rs 10k' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -632,13 +641,14 @@ export function ReportsView() {
                 className={`audit-tab-btn ${auditFilter === tab.id ? 'active' : ''}`}
                 onClick={() => setAuditFilter(tab.id)}
               >
-                {tab.label}
+                <span className="btn-label-desktop">{tab.label}</span>
+                <span className="btn-label-mobile">{tab.shortLabel}</span>
               </button>
             ))}
           </div>
 
           {/* LIVE SEARCH BAR */}
-          <div style={{ position: 'relative', width: 340 }}>
+          <div className="audit-search-box" style={{ position: 'relative', width: 340 }}>
             <Search size={16} style={{ position: 'absolute', left: 14, top: 13, color: '#94A3B8' }} />
             <input
               type="text"
@@ -651,6 +661,8 @@ export function ReportsView() {
                 fontWeight: 600,
                 background: '#F8FAFC',
                 border: '1.5px solid #E2E8F0',
+                width: '100%',
+                boxSizing: 'border-box',
               }}
               placeholder="Search by Invoice #, Cashier, or Tender..."
               value={search}
@@ -725,11 +737,11 @@ export function ReportsView() {
                   {/* TENDERS & TAX */}
                   <div className="audit-col">
                     <span className="audit-col-label">Tenders &amp; GST Tax</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                       <span style={{ fontSize: 11.5, background: '#E2E8F0', padding: '2px 8px', borderRadius: 6, fontWeight: 800, color: '#334155' }}>
                         {tenderList}
                       </span>
-                      <span style={{ fontSize: 13, color: '#64748B', fontWeight: 700 }}>Tax: {fmt2(r.tax || 0)}</span>
+                      <span style={{ fontSize: 13, color: '#64748B', fontWeight: 700, whiteSpace: 'nowrap' }}>Tax: {fmt2(r.tax || 0)}</span>
                     </div>
                   </div>
 
@@ -742,20 +754,20 @@ export function ReportsView() {
                   </div>
 
                   {/* FBR IRIS STATUS & INSPECT BUTTON */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <div className="audit-pill-actions" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                     {r.fbrStatus === 'SYNCED' ? (
                       <div className="audit-status-badge audit-status-synced">
-                        <Check size={14} style={{ strokeWidth: 3 }} />
+                        <Check size={14} style={{ strokeWidth: 3, flexShrink: 0 }} />
                         <span>SYNCED ({r.fbrInvoiceNumber || 'IRIS-9921'})</span>
                       </div>
                     ) : (
                       <div className="audit-status-badge audit-status-offline" title="Click Sync Offline Queue button above to batch send">
-                        <RefreshCw size={14} className="spin-on-hover" />
+                        <RefreshCw size={14} className="spin-on-hover" style={{ flexShrink: 0 }} />
                         <span>OFFLINE QUEUED</span>
                       </div>
                     )}
 
-                    <div className="audit-view-btn" title="Inspect Digital Receipt">
+                    <div className="audit-view-btn" title="Inspect Digital Receipt" style={{ flexShrink: 0 }}>
                       <Eye size={18} />
                     </div>
                   </div>

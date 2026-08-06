@@ -482,7 +482,7 @@ export function AdminView() {
             <Settings size={28} />
           </div>
           <div>
-            <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0 }}>
+            <h2 className="admin-title" style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0 }}>
               System Governance &amp; Store Administration Tower
             </h2>
           </div>
@@ -493,11 +493,17 @@ export function AdminView() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#DCFCE7', padding: '7px 14px', borderRadius: 99, border: '1px solid #BBF7D0' }}>
             <div className="diag-status-pulse" />
-            <span style={{ fontSize: 12, fontWeight: 800, color: '#16A34A' }}>ALL PERIPHERALS ONLINE</span>
+            <span style={{ fontSize: 12, fontWeight: 800, color: '#16A34A' }}>
+              <span className="btn-label-desktop">ALL PERIPHERALS ONLINE</span>
+              <span className="btn-label-mobile">ALL ONLINE</span>
+            </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#EFF6FF', padding: '7px 14px', borderRadius: 99, border: '1px solid #BFDBFE' }}>
-            <Server size={14} style={{ color: '#2563EB' }} />
-            <span style={{ fontSize: 12, fontWeight: 800, color: '#2563EB' }}>FBR TIER-1 CONNECTED</span>
+            <Server size={14} style={{ color: '#2563EB', flexShrink: 0 }} />
+            <span style={{ fontSize: 12, fontWeight: 800, color: '#2563EB' }}>
+              <span className="btn-label-desktop">FBR TIER-1 CONNECTED</span>
+              <span className="btn-label-mobile">FBR TIER-1</span>
+            </span>
           </div>
           <Button
             variant="outline"
@@ -505,7 +511,8 @@ export function AdminView() {
             onClick={handleStartDiagnostics}
             style={{ fontWeight: 800, padding: '9px 16px', borderRadius: 99, background: '#FFFFFF', border: '1.5px solid #CBD5E1', color: '#334155' }}
           >
-            Run POS Diagnostics
+            <span className="btn-label-desktop">Run POS Diagnostics</span>
+            <span className="btn-label-mobile">Diagnostics</span>
           </Button>
         </div>
       </div>
@@ -528,7 +535,9 @@ export function AdminView() {
           </div>
           <div className="kpi-pro-footer">
             <span className="kpi-trend-badge trend-up">
-              <CheckCircle2 size={13} /> Dynamic discount engine active
+              <CheckCircle2 size={13} />
+              <span className="btn-label-desktop">Dynamic discount engine active</span>
+              <span className="btn-label-mobile">Discount Engine Active</span>
             </span>
             <span>FR34 Compliance</span>
           </div>
@@ -549,7 +558,7 @@ export function AdminView() {
           </div>
           <div className="kpi-pro-footer">
             <span className="kpi-trend-badge" style={{ background: '#EFF6FF', color: '#2563EB', borderColor: '#BFDBFE' }}>
-              🛡️ {managersCount} Store Managers Authorized
+              🛡️ <span className="btn-label-desktop">{managersCount} Store Managers Authorized</span><span className="btn-label-mobile">{managersCount} Managers Auth.</span>
             </span>
             <span>FR44, FR45 Security</span>
           </div>
@@ -570,7 +579,9 @@ export function AdminView() {
           </div>
           <div className="kpi-pro-footer">
             <span className="kpi-trend-badge trend-up">
-              <Zap size={13} /> USB / COM3 peripheral links OK
+              <Zap size={13} />
+              <span className="btn-label-desktop">USB / COM3 peripheral links OK</span>
+              <span className="btn-label-mobile">USB / COM3 Links OK</span>
             </span>
             <span>Reg #01 Diagnostics</span>
           </div>
@@ -591,7 +602,8 @@ export function AdminView() {
           </div>
           <div className="kpi-pro-footer">
             <span className="kpi-trend-badge" style={{ background: '#F3E8FF', color: '#9333EA', borderColor: '#E9D5FF' }}>
-              🔐 PKI SHA-256 SSL Tokenized
+              <span className="btn-label-desktop">🔐 PKI SHA-256 SSL Tokenized</span>
+              <span className="btn-label-mobile">🔐 PKI SHA-256 SSL</span>
             </span>
             <span>Tier-1 IRIS Verified</span>
           </div>
@@ -607,49 +619,54 @@ export function AdminView() {
             className={`admin-section-btn ${tab === 'promos' ? 'active' : ''}`}
             onClick={() => handleTabChange('promos')}
           >
-            <Tag size={18} />
-            <span>Promotions &amp; Deals</span>
+            <Tag size={18} style={{ flexShrink: 0 }} />
+            <span className="btn-label-desktop">Promotions &amp; Deals</span>
+            <span className="btn-label-mobile">Promos</span>
             <span className="badge badge-grey" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{promotions.length}</span>
           </button>
           <button
             className={`admin-section-btn ${tab === 'rbac' ? 'active' : ''}`}
             onClick={() => handleTabChange('rbac')}
           >
-            <Users size={18} />
-            <span>RBAC Staff Roster</span>
+            <Users size={18} style={{ flexShrink: 0 }} />
+            <span className="btn-label-desktop">RBAC Staff Roster</span>
+            <span className="btn-label-mobile">Staff Roster</span>
             <span className="badge badge-grey" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{rbacUsers.length}</span>
           </button>
           <button
             className={`admin-section-btn ${tab === 'branches' ? 'active' : ''}`}
             onClick={() => handleTabChange('branches')}
           >
-            <MapPin size={18} />
-            <span>Store Branches</span>
+            <MapPin size={18} style={{ flexShrink: 0 }} />
+            <span className="btn-label-desktop">Store Branches</span>
+            <span className="btn-label-mobile">Branches</span>
             <span className="badge badge-blue" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{(branches || []).length}</span>
           </button>
           <button
             className={`admin-section-btn ${tab === 'hardware' ? 'active' : ''}`}
             onClick={() => handleTabChange('hardware')}
           >
-            <Cpu size={18} />
-            <span>Hardware POS &amp; FBR Tier-1</span>
+            <Cpu size={18} style={{ flexShrink: 0 }} />
+            <span className="btn-label-desktop">Hardware POS &amp; FBR Tier-1</span>
+            <span className="btn-label-mobile">Hardware &amp; FBR</span>
             <span className="badge badge-green" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>100% OK</span>
           </button>
           <button
             className={`admin-section-btn ${tab === 'audit' ? 'active' : ''}`}
             onClick={() => handleTabChange('audit')}
           >
-            <ShieldAlert size={18} />
-            <span>Operational Audit Trail</span>
+            <ShieldAlert size={18} style={{ flexShrink: 0 }} />
+            <span className="btn-label-desktop">Operational Audit Trail</span>
+            <span className="btn-label-mobile">Audit Trail</span>
             <span className="badge badge-grey" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{auditLogs.length}</span>
           </button>
         </div>
 
         {/* ACTION BUTTONS & SEARCH FILTERS */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div className="admin-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           
           {/* SEARCH INPUT */}
-          <div style={{ position: 'relative', width: 260 }}>
+          <div className="admin-search-wrap" style={{ position: 'relative', width: 260 }}>
             <Search size={16} style={{ position: 'absolute', left: 14, top: 13, color: '#94A3B8' }} />
             <input
               type="text"
@@ -742,7 +759,7 @@ export function AdminView() {
       {/* SECTION VIEW 1: PROMOTIONS & DEALS */}
       {tab === 'promos' && (
         <div className="card card-pad vstack gap-14" style={{ borderRadius: 18, border: '1px solid var(--af-line)', boxShadow: '0 4px 16px rgba(15,23,42,0.03)' }}>
-          <div className="hstack flex-between" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
+          <div className="admin-section-header" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Tag size={20} style={{ color: 'var(--af-red)' }} />
@@ -763,7 +780,7 @@ export function AdminView() {
       {/* SECTION VIEW 1.5: STORE BRANCHES & RETAIL NETWORK */}
       {tab === 'branches' && (
         <div className="card card-pad vstack gap-14" style={{ borderRadius: 18, border: '1px solid var(--af-line)', boxShadow: '0 4px 16px rgba(15,23,42,0.03)' }}>
-          <div className="hstack flex-between" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
+          <div className="admin-section-header" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <MapPin size={20} style={{ color: '#2563EB' }} />
@@ -789,7 +806,7 @@ export function AdminView() {
       {/* SECTION VIEW 2: RBAC STAFF ROSTER */}
       {tab === 'rbac' && (
         <div className="card card-pad vstack gap-14" style={{ borderRadius: 18, border: '1px solid var(--af-line)', boxShadow: '0 4px 16px rgba(15,23,42,0.03)' }}>
-          <div className="hstack flex-between" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
+          <div className="admin-section-header" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Users size={20} style={{ color: '#2563EB' }} />
@@ -814,11 +831,11 @@ export function AdminView() {
 
       {/* SECTION VIEW 3: HARDWARE POS DIAGNOSTICS & FBR FISCAL */}
       {tab === 'hardware' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 20 }}>
+        <div className="admin-hardware-grid" style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 20 }}>
           
           {/* LEFT: PERIPHERALS DIAGNOSTIC DECK */}
           <div className="card card-pad vstack gap-16" style={{ borderRadius: 18, border: '1px solid var(--af-line)', boxShadow: '0 4px 16px rgba(15,23,42,0.03)' }}>
-            <div className="hstack flex-between" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
+            <div className="admin-section-header" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Cpu size={20} style={{ color: '#10B981' }} />
@@ -875,7 +892,7 @@ export function AdminView() {
           {/* RIGHT: FBR IRIS TIER-1 FISCAL VAULT */}
           <div className="card card-pad vstack gap-16" style={{ borderRadius: 18, border: '1px solid var(--af-line)', boxShadow: '0 4px 16px rgba(15,23,42,0.03)', display: 'flex', flexDirection: 'column' }}>
             <div style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div className="admin-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Server size={20} style={{ color: 'var(--af-red)' }} />
                   FBR IRIS Tier-1 Fiscal Config
@@ -930,7 +947,7 @@ export function AdminView() {
       {/* SECTION VIEW 4: SYSTEM AUDIT & SECURITY TRAIL */}
       {tab === 'audit' && (
         <div className="card card-pad vstack gap-14" style={{ borderRadius: 18, border: '1px solid var(--af-line)', boxShadow: '0 4px 16px rgba(15,23,42,0.03)' }}>
-          <div className="hstack flex-between" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
+          <div className="admin-section-header" style={{ borderBottom: '1px dashed var(--af-line)', paddingBottom: 12 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <ShieldAlert size={20} style={{ color: '#9333EA' }} />

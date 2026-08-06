@@ -110,40 +110,40 @@ export function InventoryView() {
     <div className="inventory-dashboard-layout">
       
       {/* TOP HEADER BAR & VENDOR CONTROLS */}
-      <div className="inventory-header-bar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--af-red)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', boxShadow: '0 6px 16px rgba(200, 16, 46, 0.25)' }}>
+      <div className="inventory-header-bar inventory-main-header" style={{ borderRadius: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
+          <div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--af-red)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', boxShadow: '0 6px 16px rgba(200, 16, 46, 0.25)', flexShrink: 0 }}>
             <Boxes size={28} />
           </div>
-          <div>
-            <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0 }}>
+          <div style={{ minWidth: 0 }}>
+            <h2 className="inventory-header-title" style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', margin: 0, lineHeight: 1.2 }}>
               Inventory Vault &amp; Supply Chain Monitor
             </h2>
           </div>
-
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-
+        <div className="inventory-top-controls" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <Button 
             variant="outline" 
             icon={RefreshCw}
-            style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155' }}
+            style={{ fontWeight: 800, padding: '10px 18px', borderRadius: 99, background: '#F8FAFC', border: '1.5px solid #CBD5E1', color: '#334155', justifyContent: 'center' }}
             onClick={() => {
               if (fetchProducts) fetchProducts();
               if (fetchSuppliersAndPOs) fetchSuppliersAndPOs();
               info('Synchronized live EDI logistics shipment databases and inventory vaults from SQLite database.');
             }}
           >
-            Sync Logistics EDI
+            <span className="btn-label-desktop">Sync Logistics EDI</span>
+            <span className="btn-label-mobile">Sync EDI</span>
           </Button>
           <Button 
             variant="primary" 
             icon={Users}
-            style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 22px', borderRadius: 99 }}
+            style={{ background: '#0F172A', color: '#FFFFFF', fontWeight: 800, padding: '10px 22px', borderRadius: 99, justifyContent: 'center' }}
             onClick={() => setShowSuppliersModal(true)}
           >
-            Authorized Suppliers ({suppliers.length})
+            <span className="btn-label-desktop">Authorized Suppliers ({suppliers.length})</span>
+            <span className="btn-label-mobile">Suppliers ({suppliers.length})</span>
           </Button>
         </div>
       </div>
@@ -152,22 +152,21 @@ export function InventoryView() {
       <div className="inventory-main-grid">
         
         {/* ===================== LEFT COLUMN: PRODUCT LIST & STOCK CARD ===================== */}
-        <div className="inventory-section-card">
+        <div className="inventory-section-card" style={{ minWidth: 0, boxSizing: 'border-box' }}>
           <div className="inventory-section-header">
             <h3 className="inventory-section-title">
-              <Package size={22} style={{ color: 'var(--af-red)' }} />
-              Product List &amp; Stock Catalog
+              <Package size={22} style={{ color: 'var(--af-red)', flexShrink: 0 }} />
+              <span>Product List &amp; Stock Catalog</span>
             </h3>
 
             {/* LIVE CATALOG SEARCH FILTER */}
-            <div style={{ position: 'relative', width: '100%', maxWidth: 340 }}>
-
+            <div className="inventory-search-box" style={{ position: 'relative', width: '100%', maxWidth: 340 }}>
               <Search size={16} style={{ position: 'absolute', left: 14, top: 13, color: '#94A3B8' }} />
               <input
                 type="text"
                 className="input"
-                style={{ height: 42, paddingLeft: 40, borderRadius: 99, fontSize: 13, fontWeight: 600, background: '#F8FAFC', border: '1.5px solid #E2E8F0' }}
-                placeholder="Search catalog by Name, SKU, or Barcode..."
+                style={{ height: 42, paddingLeft: 40, borderRadius: 99, fontSize: 13, fontWeight: 600, background: '#F8FAFC', border: '1.5px solid #E2E8F0', width: '100%', boxSizing: 'border-box' }}
+                placeholder="Search catalog by Name or SKU..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -265,8 +264,9 @@ export function InventoryView() {
                 success(`Created automated stock replenishment PO for ${lowStockItems.length} low-stock item(s) from ${supplierName}!`);
               }}
             >
-              <ClipboardList size={22} />
-              Order Stock Replenishment
+              <ClipboardList size={20} style={{ flexShrink: 0 }} />
+              <span className="btn-label-desktop">Order Stock Replenishment</span>
+              <span className="btn-label-mobile">Replenish Stock</span>
             </button>
           </div>
 
@@ -336,8 +336,8 @@ export function InventoryView() {
                 <AlertTriangle size={22} style={{ color: 'var(--af-red)' }} />
                 Expiry &amp; Waste Management
               </h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--af-red)', background: '#FEF2F2', padding: '4px 10px', borderRadius: 99 }}>
+              <div className="waste-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--af-red)', background: '#FEF2F2', padding: '4px 10px', borderRadius: 99, whiteSpace: 'nowrap' }}>
                   Perishable Monitor
                 </span>
                 <button
@@ -360,7 +360,8 @@ export function InventoryView() {
                     fontSize: 13,
                     fontWeight: 800,
                     cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(220,38,38,0.25)'
+                    boxShadow: '0 2px 8px rgba(220,38,38,0.25)',
+                    whiteSpace: 'nowrap'
                   }}
                 >
                   <Plus size={15} /> Add Item
@@ -370,7 +371,7 @@ export function InventoryView() {
 
             <div className="waste-items-feed" style={{ minHeight: 160 }}>
               {(!wasteItems || wasteItems.length === 0) ? (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '36px 20px', textAlign: 'center', background: '#F8FAFC', borderRadius: 16, border: '1.5px dashed #CBD5E1', margin: 10 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 16px', textAlign: 'center', background: '#F8FAFC', borderRadius: 16, border: '1.5px dashed #CBD5E1', margin: '8px 0', boxSizing: 'border-box' }}>
                   <Package size={40} style={{ color: '#94A3B8', marginBottom: 12 }} />
                   <h4 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: '#334155' }}>No Perishables Monitored</h4>
                   <p style={{ margin: '6px 0 16px 0', fontSize: 13, color: '#64748B', maxWidth: 360, lineHeight: 1.5 }}>
@@ -608,7 +609,7 @@ export function InventoryView() {
             </select>
           </div>
 
-          <div className="hstack gap-14" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div className="hstack gap-14 waste-modal-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             <div className="vstack gap-6">
               <label style={{ fontSize: 13, fontWeight: 800, color: '#1E293B' }}>Quantity (Units)</label>
               <input
