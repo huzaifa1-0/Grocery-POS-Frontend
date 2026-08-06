@@ -1267,7 +1267,34 @@ label.field-label {
   }
 
   .login-split-container {
-    max-width: 500px;
+    max-width: 100%;
+    justify-content: center;
+  }
+  
+  .login-form-column {
+    flex: 1 1 100%;
+    max-width: 540px;
+  }
+}
+
+@media (max-width: 540px) {
+  .login-screen {
+    padding: 0;
+  }
+  
+  .login-split-container {
+    height: 100vh;
+  }
+
+  .login-form-column {
+    max-width: 100%;
+  }
+
+  .login-card-white {
+    border-radius: 0;
+    padding: 24px 20px;
+    border: none;
+    box-shadow: none;
   }
 }
 
