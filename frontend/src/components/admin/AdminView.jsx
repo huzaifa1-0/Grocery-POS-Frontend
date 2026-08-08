@@ -1302,7 +1302,7 @@ export function AdminView() {
               placeholder="e.g., Saeed Anwar"
               value={newUser.name}
               onChange={(e) => {
-                const val = e.target.value;
+                const val = e.target.value.replace(/[^a-zA-Z\s.]/g, ''); // Deny non-letters/spaces/dots
                 setNewUser({ ...newUser, name: val });
                 if (nameError) {
                   setNameError(validateName(val));
