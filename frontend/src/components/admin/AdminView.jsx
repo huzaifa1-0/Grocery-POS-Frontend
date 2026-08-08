@@ -96,6 +96,7 @@ export function AdminView() {
   const [showAddBranch, setShowAddBranch] = useState(false);
   const [showDiagModal, setShowDiagModal] = useState(false);
   const [showEditFbr, setShowEditFbr] = useState(false);
+  const [nameError, setNameError] = useState('');
 
   // New employee form
   const [newUser, setNewUser] = useState({
@@ -174,6 +175,12 @@ export function AdminView() {
     return () => clearTimeout(timer);
   }, [showDiagModal, diagStep]);
 
+  useEffect(() => {
+    if (!showAddUser) {
+      setNameError('');
+    }
+  }, [showAddUser]);
+
   // Handle submit new promo
   const handleCreatePromo = (e) => {
     e.preventDefault();
@@ -202,10 +209,40 @@ export function AdminView() {
     });
   };
 
+  const validateName = (name) => {
+    const trimmed = name.trim();
+    if (!trimmed) return 'Full Name is required.';
+    
+    // Only English alphabets, spaces, and dots
+    const nameRegex = /^[a-zA-Z\s.]+$/;
+    if (!nameRegex.test(trimmed)) {
+      return 'Name must only contain letters, spaces, and dots.';
+    }
+    
+    // Minimum 2 words
+    const parts = trimmed.split(/\s+/).filter(Boolean);
+    if (parts.length < 2) {
+      return 'Please enter both first name and last name (at least two words).';
+    }
+    
+    // Minimum overall length
+    if (trimmed.length < 5) {
+      return 'Full Name must be at least 5 characters long.';
+    }
+    
+    return '';
+  };
+
   // Handle submit new employee user
   const handleCreateUser = async (e) => {
     e.preventDefault();
-    if (!newUser.name.trim() || !newUser.pin.trim()) return;
+    const errorMsg = validateName(newUser.name);
+    if (errorMsg) {
+      setNameError(errorMsg);
+      info(`⚠️ ${errorMsg}`);
+      return;
+    }
+    if (!newUser.pin.trim()) return;
     if (newUser.pin.length < 4) {
       info('⚠️ Login PIN must be at least 4 digits.');
       return;
@@ -1264,10 +1301,28 @@ export function AdminView() {
             <Input
               placeholder="e.g., Saeed Anwar"
               value={newUser.name}
-              onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-              style={{ fontWeight: 700 }}
+              onChange={(e) => {
+                const val = e.target.value;
+                setNewUser({ ...newUser, name: val });
+                if (nameError) {
+                  setNameError(validateName(val));
+                }
+              }}
+              onBlur={() => {
+                setNameError(validateName(newUser.name));
+              }}
+              style={{
+                fontWeight: 700,
+                borderColor: nameError ? '#EF4444' : 'var(--af-line)',
+                boxShadow: nameError ? '0 0 0 1px #EF4444' : 'none'
+              }}
               required
             />
+            {nameError && (
+              <span style={{ fontSize: 12, color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+                <AlertCircle size={14} /> {nameError}
+              </span>
+            )}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>

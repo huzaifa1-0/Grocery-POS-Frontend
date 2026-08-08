@@ -7,7 +7,7 @@ import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { fmt } from '../../utils/currency';
-import { Users, Gift, ShieldCheck, UserPlus, Search, Award, ChevronDown, Send, FileText, ArrowUpRight, TrendingUp } from 'lucide-react';
+import { Users, Gift, ShieldCheck, UserPlus, Search, Award, ChevronDown, Send, FileText, ArrowUpRight, TrendingUp, AlertCircle } from 'lucide-react';
 
 export function CustomersView() {
   const { customers, addCustomer, fetchCustomers } = useCatalogStore();
@@ -40,6 +40,15 @@ export function CustomersView() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [liveHistory, setLiveHistory] = useState(null);
+  const [nameError, setNameError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+
+  useEffect(() => {
+    if (!showAddModal) {
+      setNameError('');
+      setPhoneError('');
+    }
+  }, [showAddModal]);
 
   useEffect(() => {
     if (selectedCustomer && selectedCustomer.id) {
@@ -72,9 +81,78 @@ export function CustomersView() {
       (c.id && c.id.toLowerCase().includes(search.toLowerCase()))
   );
 
+  const validateName = (val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return 'Full Name is required.';
+    const nameRegex = /^[a-zA-Z\s.]+$/;
+    if (!nameRegex.test(trimmed)) {
+      return 'Name must only contain letters, spaces, and dots.';
+    }
+    const parts = trimmed.split(/\s+/).filter(Boolean);
+    if (parts.length < 2) {
+      return 'Please enter both first name and last name.';
+    }
+    if (trimmed.length < 5) {
+      return 'Full Name must be at least 5 characters long.';
+    }
+    return '';
+  };
+
+  const validatePhone = (val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return 'Mobile Number is required.';
+    
+    // Strip hyphens, spaces, brackets
+    const cleaned = trimmed.replace(/[\s\-()]/g, '');
+    
+    // Check if it has any characters other than + and numbers
+    const validChars = /^\+?[0-9]+$/;
+    if (!validChars.test(cleaned)) {
+      return 'Mobile Number must contain only digits, hyphens, and optionally +92.';
+    }
+    
+    // Check Pakistani format rules
+    if (cleaned.startsWith('+92')) {
+      if (cleaned.length !== 13) {
+        return 'International mobile number (+92...) must be exactly 13 characters long.';
+      }
+      if (cleaned[3] !== '3') {
+        return 'Mobile number must start with 3 after country code (+923...).';
+      }
+    } else if (cleaned.startsWith('92')) {
+      if (cleaned.length !== 12) {
+        return 'Mobile number starting with 92 must be exactly 12 digits long.';
+      }
+      if (cleaned[2] !== '3') {
+        return 'Mobile number must start with 3 after country code (923...).';
+      }
+    } else if (cleaned.startsWith('0')) {
+      if (cleaned.length !== 11) {
+        return 'Mobile number starting with 0 must be exactly 11 digits long.';
+      }
+      if (cleaned[1] !== '3') {
+        return 'Mobile number must start with 03 (e.g., 0300).';
+      }
+    } else {
+      return 'Mobile number must start with 03, 923, or +923.';
+    }
+    
+    return '';
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
+    const nErr = validateName(name);
+    const pErr = validatePhone(phone);
+    
+    if (nErr || pErr) {
+      setNameError(nErr);
+      setPhoneError(pErr);
+      if (nErr) info(`⚠️ ${nErr}`);
+      else if (pErr) info(`⚠️ ${pErr}`);
+      return;
+    }
+    
     const newC = await addCustomer({ name: name.trim(), phone: phone.trim(), email: email.trim() });
     success(`Registered new loyalty customer CRM record: ${newC.name}`);
     setShowAddModal(false);
@@ -568,12 +646,62 @@ export function CustomersView() {
         <form onSubmit={handleCreate} className="vstack gap-14" style={{ padding: '6px 0' }}>
           <div className="field">
             <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Customer Full Name *</label>
-            <input type="text" className="input" required placeholder="e.g. Mahnoor Sheikh" value={name} onChange={(e) => setName(e.target.value)} style={{ height: 44, borderRadius: 12 }} />
+            <input 
+              type="text" 
+              className="input" 
+              required 
+              placeholder="e.g. Mahnoor Sheikh" 
+              value={name} 
+              onChange={(e) => {
+                const val = e.target.value;
+                setName(val);
+                if (nameError) {
+                  setNameError(validateName(val));
+                }
+              }} 
+              onBlur={() => setNameError(validateName(name))}
+              style={{ 
+                height: 44, 
+                borderRadius: 12,
+                borderColor: nameError ? '#EF4444' : 'var(--af-line)',
+                boxShadow: nameError ? '0 0 0 1px #EF4444' : 'none'
+              }} 
+            />
+            {nameError && (
+              <span style={{ fontSize: 12, color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                <AlertCircle size={14} /> {nameError}
+              </span>
+            )}
           </div>
           <div className="customer-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             <div className="field">
               <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Mobile Number *</label>
-              <input type="text" className="input" required placeholder="0300-1122334" value={phone} onChange={(e) => setPhone(e.target.value)} style={{ height: 44, borderRadius: 12 }} />
+              <input 
+                type="text" 
+                className="input" 
+                required 
+                placeholder="0300-1122334" 
+                value={phone} 
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPhone(val);
+                  if (phoneError) {
+                    setPhoneError(validatePhone(val));
+                  }
+                }} 
+                onBlur={() => setPhoneError(validatePhone(phone))}
+                style={{ 
+                  height: 44, 
+                  borderRadius: 12,
+                  borderColor: phoneError ? '#EF4444' : 'var(--af-line)',
+                  boxShadow: phoneError ? '0 0 0 1px #EF4444' : 'none'
+                }} 
+              />
+              {phoneError && (
+                <span style={{ fontSize: 12, color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                  <AlertCircle size={14} /> {phoneError}
+                </span>
+              )}
             </div>
             <div className="field">
               <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Email (Optional)</label>
