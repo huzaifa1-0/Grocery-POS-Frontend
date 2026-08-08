@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useCartStore } from '../../store/useCartStore';
 import { useToast } from '../../hooks/useToast';
-import { UserPlus, Search, Gift, Shield, Check } from 'lucide-react';
+import { UserPlus, Search, Gift, Shield, Check, AlertCircle } from 'lucide-react';
 import { fmt } from '../../utils/currency';
 
 export function CustomerAttachModal({ isOpen, onClose }) {
@@ -17,6 +17,18 @@ export function CustomerAttachModal({ isOpen, onClose }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+
+  useEffect(() => {
+    setNameError('');
+    setPhoneError('');
+    if (!isOpen || !showNewForm) {
+      setName('');
+      setPhone('');
+      setEmail('');
+    }
+  }, [isOpen, showNewForm]);
 
   if (!isOpen) return null;
 
@@ -33,10 +45,77 @@ export function CustomerAttachModal({ isOpen, onClose }) {
     onClose();
   };
 
-  const handleCreateNew = (e) => {
+  const validateName = (val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return 'Full Name is required.';
+    const nameRegex = /^[a-zA-Z\s.]+$/;
+    if (!nameRegex.test(trimmed)) {
+      return 'Name must only contain letters, spaces, and dots.';
+    }
+    const parts = trimmed.split(/\s+/).filter(Boolean);
+    if (parts.length < 2) {
+      return 'Please enter both first name and last name.';
+    }
+    if (trimmed.length < 5) {
+      return 'Full Name must be at least 5 characters long.';
+    }
+    return '';
+  };
+
+  const validatePhone = (val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return 'Mobile Number is required.';
+    
+    // Strip hyphens, spaces, brackets
+    const cleaned = trimmed.replace(/[\s\-()]/g, '');
+    
+    // Check if it has any characters other than + and numbers
+    const validChars = /^\+?[0-9]+$/;
+    if (!validChars.test(cleaned)) {
+      return 'Mobile Number must contain only digits, hyphens, and optionally +92.';
+    }
+    
+    // Check Pakistani format rules
+    if (cleaned.startsWith('+92')) {
+      if (cleaned.length !== 13) {
+        return 'International mobile number (+92...) must be exactly 13 characters long.';
+      }
+      if (cleaned[3] !== '3') {
+        return 'Mobile number must start with 3 after country code (+923...).';
+      }
+    } else if (cleaned.startsWith('92')) {
+      if (cleaned.length !== 12) {
+        return 'Mobile number starting with 92 must be exactly 12 digits long.';
+      }
+      if (cleaned[2] !== '3') {
+        return 'Mobile number must start with 3 after country code (923...).';
+      }
+    } else if (cleaned.startsWith('0')) {
+      if (cleaned.length !== 11) {
+        return 'Mobile number starting with 0 must be exactly 11 digits long.';
+      }
+      if (cleaned[1] !== '3') {
+        return 'Mobile number must start with 03 (e.g., 0300).';
+      }
+    } else {
+      return 'Mobile number must start with 03, 923, or +923.';
+    }
+    
+    return '';
+  };
+
+  const handleCreateNew = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
-    const newCust = addCustomer({ name: name.trim(), phone: phone.trim(), email: email.trim() });
+    const nErr = validateName(name);
+    const pErr = validatePhone(phone);
+    
+    if (nErr || pErr) {
+      setNameError(nErr);
+      setPhoneError(pErr);
+      return;
+    }
+    
+    const newCust = await addCustomer({ name: name.trim(), phone: phone.trim(), email: email.trim() });
     attachCustomer(newCust);
     success(`Registered & attached new VIP customer: ${newCust.name}`);
     setShowNewForm(false);
@@ -111,22 +190,74 @@ export function CustomerAttachModal({ isOpen, onClose }) {
         ) : (
           <form onSubmit={handleCreateNew} className="vstack gap-12">
             <div className="field">
-              <label className="field-label">Full Name *</label>
-              <input type="text" className="input" required placeholder="e.g. Bilal Farooq" value={name} onChange={(e) => setName(e.target.value)} />
+              <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Full Name *</label>
+              <input 
+                type="text" 
+                className="input" 
+                required 
+                placeholder="e.g. Bilal Farooq" 
+                value={name} 
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setName(val);
+                  if (nameError) {
+                    setNameError(validateName(val));
+                  }
+                }} 
+                onBlur={() => setNameError(validateName(name))}
+                style={{
+                  height: 44,
+                  borderRadius: 12,
+                  borderColor: nameError ? '#EF4444' : 'var(--af-line)',
+                  boxShadow: nameError ? '0 0 0 1px #EF4444' : 'none'
+                }}
+              />
+              {nameError && (
+                <span style={{ fontSize: 12, color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                  <AlertCircle size={14} /> {nameError}
+                </span>
+              )}
             </div>
-            <div className="field-row">
+            <div className="field-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <div className="field">
-                <label className="field-label">Mobile Number *</label>
-                <input type="text" className="input" required placeholder="e.g. 0300-9876543" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Mobile Number *</label>
+                <input 
+                  type="text" 
+                  className="input" 
+                  required 
+                  placeholder="e.g. 0300-9876543" 
+                  value={phone} 
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPhone(val);
+                    if (phoneError) {
+                      setPhoneError(validatePhone(val));
+                    }
+                  }} 
+                  onBlur={() => setPhoneError(validatePhone(phone))}
+                  style={{
+                    height: 44,
+                    borderRadius: 12,
+                    borderColor: phoneError ? '#EF4444' : 'var(--af-line)',
+                    boxShadow: phoneError ? '0 0 0 1px #EF4444' : 'none'
+                  }}
+                />
+                {phoneError && (
+                  <span style={{ fontSize: 12, color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                    <AlertCircle size={14} /> {phoneError}
+                  </span>
+                )}
               </div>
               <div className="field">
-                <label className="field-label">Email Address (Optional)</label>
-                <input type="email" className="input" placeholder="bilal@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Email Address (Optional)</label>
+                <input type="email" className="input" placeholder="bilal@example.com" value={email} onChange={(e) => setEmail(e.target.value)} style={{ height: 44, borderRadius: 12 }} />
               </div>
             </div>
             <div className="hstack gap-10" style={{ justifyContent: 'flex-end', marginTop: 10 }}>
               <Button type="button" variant="ghost" onClick={() => setShowNewForm(false)}>Back to List</Button>
-              <Button type="submit" variant="primary" icon={Check}>Save & Attach Customer</Button>
+              <Button type="submit" variant="primary" icon={Check} style={{ background: 'var(--af-red)', color: '#FFFFFF', fontWeight: 800, padding: '10px 24px', borderRadius: 99 }}>
+                Save &amp; Attach Customer
+              </Button>
             </div>
           </form>
         )}
