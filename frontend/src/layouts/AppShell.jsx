@@ -8,6 +8,7 @@ import { useStoreNotifications } from '../hooks/useStoreNotifications';
 import { useTranslation } from '../i18n';
 import { ToastContainer } from '../components/common/Toast';
 import { PinModal } from '../components/common/PinModal';
+import { ROLE_PERMS } from '../data/employees';
 import {
   ShoppingCart,
   CreditCard,
@@ -95,6 +96,13 @@ export function AppShell() {
     { path: '/admin', label: 'Admin & Settings', icon: Settings },
   ];
 
+  const role = employee?.role || 'Cashier';
+  const perms = ROLE_PERMS[role] || {};
+  const allowedNavItems = navItems.filter((item) => {
+    const key = item.path.replace('/', '');
+    return perms[key] !== false;
+  });
+
   return (
     <div className={`app-container ${isMobileMenuOpen ? 'mobile-menu-active' : ''}`}>
 
@@ -163,7 +171,7 @@ export function AppShell() {
 
           {/* NAVIGATION PILLS LIST */}
           <div className="nav-pills-stack">
-            {navItems.map((item) => {
+            {allowedNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname.startsWith(item.path);
               return (

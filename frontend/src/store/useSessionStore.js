@@ -86,18 +86,41 @@ export const useSessionStore = create(
 
           try {
             // Try live online authentication against backend SQLite database & JWT creation
-            const data = await apiLogin(branch.id, emp.id, nextPin);
+            const targetBranchId = branch.id === 'ADMIN-PORTAL' ? (emp.branchId || 'BR-VAL') : branch.id;
+            const data = await apiLogin(targetBranchId, emp.id, nextPin);
             setAuthToken(data.token);
             logAudit('LOGIN_SUCCESS', `Cashier ${data.employee?.name || emp.name} logged into ${branch.name}`, data.employee?.name || emp.name);
-            set({ employee: data.employee || emp, loginStep: 'loggedIn', pinEntry: '', pendingEmployee: null, loading: false });
+            
+            const sessionBranch = branch.id === 'ADMIN-PORTAL'
+              ? { id: 'SETUP', name: 'Enterprise Setup Hub', city: 'System', format: 'Admin' }
+              : (data.employee?.branch || branch);
+
+            set({
+              employee: data.employee || emp,
+              branch: sessionBranch,
+              loginStep: 'loggedIn',
+              pinEntry: '',
+              pendingEmployee: null,
+              loading: false
+            });
             if (onSuccess) onSuccess();
             return;
           } catch (err) {
             console.warn('API Login unsuccessful or offline, checking local credentials fallback:', err.message);
             // Offline resilience or localized verification fallback
             if (nextPin === emp.pin) {
+              const sessionBranch = branch.id === 'ADMIN-PORTAL'
+                ? { id: 'SETUP', name: 'Enterprise Setup Hub', city: 'System', format: 'Admin' }
+                : branch;
               logAudit('LOGIN_SUCCESS', `Offline Cashier ${emp.name} logged into ${branch.name}`, emp.name);
-              set({ employee: emp, loginStep: 'loggedIn', pinEntry: '', pendingEmployee: null, loading: false });
+              set({
+                employee: emp,
+                branch: sessionBranch,
+                loginStep: 'loggedIn',
+                pinEntry: '',
+                pendingEmployee: null,
+                loading: false
+              });
               if (onSuccess) onSuccess();
               return;
             } else {
@@ -112,9 +135,7 @@ export const useSessionStore = create(
       clearPin: () => set({ pinEntry: '' }),
 
       backStep: () => {
-        const step = get().loginStep;
-        if (step === 'pin') set({ loginStep: 'employee', pendingEmployee: null, pinEntry: '' });
-        else if (step === 'employee') set({ loginStep: 'branch', branch: null });
+        window.history.back();
       },
 
       logout: () => {

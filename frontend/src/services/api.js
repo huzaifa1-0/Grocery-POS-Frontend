@@ -395,6 +395,19 @@ export const apiUpdateEmployeeBranch = (id, branchId, adminName = 'Administrator
     body: JSON.stringify({ branchId, adminName }),
   });
 
+export const apiDeleteEmployee = (id, adminName = 'Administrator') =>
+  request(`/employees/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ adminName }),
+  });
+
+export const apiUpdateEmployeePin = (id, pin, adminName = 'Administrator') =>
+  request(`/employees/${encodeURIComponent(id)}/pin`, {
+    method: 'PATCH',
+    body: JSON.stringify({ pin, adminName }),
+  });
+
+
 export const apiGetAuditLogs = () => request('/audit-logs');
 
 export const apiCreateAuditLog = (action, message, employee = 'System') =>

@@ -11,6 +11,8 @@ import {
   apiUpdateEmployeeStatus,
   apiCreateEmployee,
   apiUpdateEmployeeBranch,
+  apiDeleteEmployee,
+  apiUpdateEmployeePin,
 } from '../services/api';
 
 export const useAdminStore = create((set, get) => ({
@@ -135,8 +137,37 @@ export const useAdminStore = create((set, get) => ({
       );
   },
 
+  deleteUser: async (id) => {
+    try {
+      await apiDeleteEmployee(id);
+      const next = get().rbacUsers.filter((u) => u.id !== id);
+      set({ rbacUsers: next });
+      logAudit('RBAC_DELETION', `Permanently deleted staff member account ID ${id}`);
+    } catch (err) {
+      console.warn(`Failed to delete employee ${id}:`, err.message);
+      // Fallback local update
+      const next = get().rbacUsers.filter((u) => u.id !== id);
+      set({ rbacUsers: next });
+    }
+  },
+
+  updateUserPin: async (id, pin) => {
+    try {
+      await apiUpdateEmployeePin(id, pin);
+      const next = get().rbacUsers.map((u) => (u.id === id ? { ...u, pin } : u));
+      set({ rbacUsers: next });
+      logAudit('RBAC_UPDATE', `Updated PIN code for staff member account ID ${id}`);
+    } catch (err) {
+      console.warn(`Failed to update employee PIN ${id}:`, err.message);
+      // Fallback local update
+      const next = get().rbacUsers.map((u) => (u.id === id ? { ...u, pin } : u));
+      set({ rbacUsers: next });
+    }
+  },
+
   updateFbrSettings: (newSettings) => {
     set({ fbrSettings: { ...get().fbrSettings, ...newSettings } });
     logAudit('FBR_CONFIG_UPDATE', 'Updated Tier-1 retailer fiscal server parameters');
   },
+
 }));
