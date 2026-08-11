@@ -83,8 +83,9 @@ import {
 } from 'lucide-react';
 
 export function AdminView() {
-  const { promotions, rbacUsers, hardwareStatus, fbrSettings, togglePromotion, addPromotion, updateUserStatus, addUser, reassignUserBranch, updateFbrSettings, fetchPromotions, fetchStaff } = useAdminStore();
-  const { branches, addBranch, fetchSessionData } = useSessionStore();
+  const { promotions, rbacUsers, hardwareStatus, fbrSettings, togglePromotion, addPromotion, updateUserStatus, deleteUser, addUser, reassignUserBranch, updateFbrSettings, fetchPromotions, fetchStaff, updateUserPin } = useAdminStore();
+  const { branches, addBranch, fetchSessionData, employee } = useSessionStore();
+  const isOwner = employee?.role === 'Owner/Executive' || employee?.role === 'Regional/Multi-branch Admin';
   const { success, info } = useToast();
   const [tab, setTab] = useState('promos'); // 'promos' | 'rbac' | 'hardware' | 'audit' | 'branches'
   const [search, setSearch] = useState('');
@@ -96,6 +97,11 @@ export function AdminView() {
   const [showAddBranch, setShowAddBranch] = useState(false);
   const [showDiagModal, setShowDiagModal] = useState(false);
   const [showEditFbr, setShowEditFbr] = useState(false);
+  const [showPinModal, setShowPinModal] = useState(false);
+  const [selectedUserForPin, setSelectedUserForPin] = useState(null);
+  const [newPinInput, setNewPinInput] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [selectedUserForDelete, setSelectedUserForDelete] = useState(null);
   const [nameError, setNameError] = useState('');
 
   // New employee form
@@ -327,7 +333,11 @@ export function AdminView() {
   });
 
   const filteredUsers = rbacUsers.filter((u) => {
-    const isMgr = u.role === 'Store Manager' || u.role === 'Owner/Director';
+    // If the logged-in user is not Owner/Executive or Regional Admin, only show roster from their own branch
+    if (!isOwner && (u.branchId || 'BR-VAL') !== (employee?.branchId || 'BR-VAL')) {
+      return false;
+    }
+    const isMgr = u.role === 'Store Manager' || u.role === 'Owner/Director' || u.role === 'Store/Branch Manager';
     if (filterStatus === 'manager' && !isMgr) return false;
     if (filterStatus === 'cashier' && isMgr) return false;
     if (!search.trim()) return true;
@@ -456,17 +466,62 @@ export function AdminView() {
           <Badge color={r.active !== false ? 'green' : 'red'} dot style={{ fontWeight: 800 }}>
             {r.active !== false ? 'Authorized Account' : 'Suspended Access'}
           </Badge>
-          <Button
-            variant={r.active !== false ? 'outline-red' : 'primary'}
-            size="sm"
-            onClick={() => {
-              updateUserStatus(r.id, r.active === false);
-              success(`Updated account permissions for ${r.name}`);
-            }}
-            style={{ fontWeight: 800, borderRadius: 99, padding: '4px 14px', fontSize: 12.5 }}
-          >
-            {r.active !== false ? 'Suspend Access' : 'Restore Rights'}
-          </Button>
+          {(isOwner || (r.role !== 'Owner/Executive' && r.role !== 'Store/Branch Manager' && r.role !== 'Store Manager')) && (
+            <Button
+              variant={r.active !== false ? 'outline-red' : 'primary'}
+              size="sm"
+              onClick={() => {
+                updateUserStatus(r.id, r.active === false);
+                success(`Updated account permissions for ${r.name}`);
+              }}
+              style={{ fontWeight: 800, borderRadius: 99, padding: '4px 14px', fontSize: 12.5 }}
+            >
+              {r.active !== false ? 'Suspend Access' : 'Restore Rights'}
+            </Button>
+          )}
+          {isOwner && (
+            <Button
+              variant="outline-orange"
+              size="sm"
+              onClick={() => {
+                setSelectedUserForPin(r);
+                setNewPinInput(r.pin || '');
+                setShowPinModal(true);
+              }}
+              style={{
+                fontWeight: 800,
+                borderRadius: 99,
+                padding: '4px 14px',
+                fontSize: 12.5,
+                backgroundColor: '#FFFBEB',
+                borderColor: '#FDE68A',
+                color: '#D97706'
+              }}
+            >
+              🔑 Change PIN
+            </Button>
+          )}
+          {isOwner && (
+            <Button
+              variant="outline-red"
+              size="sm"
+              onClick={() => {
+                setSelectedUserForDelete(r);
+                setShowDeleteModal(true);
+              }}
+              style={{
+                fontWeight: 800,
+                borderRadius: 99,
+                padding: '4px 14px',
+                fontSize: 12.5,
+                backgroundColor: '#FEF2F2',
+                borderColor: '#FCA5A5',
+                color: '#DC2626'
+              }}
+            >
+              Delete
+            </Button>
+          )}
         </div>
       ),
     },
@@ -670,33 +725,39 @@ export function AdminView() {
             <span className="btn-label-mobile">Staff Roster</span>
             <span className="badge badge-grey" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{rbacUsers.length}</span>
           </button>
-          <button
-            className={`admin-section-btn ${tab === 'branches' ? 'active' : ''}`}
-            onClick={() => handleTabChange('branches')}
-          >
-            <MapPin size={18} style={{ flexShrink: 0 }} />
-            <span className="btn-label-desktop">Store Branches</span>
-            <span className="btn-label-mobile">Branches</span>
-            <span className="badge badge-blue" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{(branches || []).length}</span>
-          </button>
-          <button
-            className={`admin-section-btn ${tab === 'hardware' ? 'active' : ''}`}
-            onClick={() => handleTabChange('hardware')}
-          >
-            <Cpu size={18} style={{ flexShrink: 0 }} />
-            <span className="btn-label-desktop">Hardware POS &amp; FBR Tier-1</span>
-            <span className="btn-label-mobile">Hardware &amp; FBR</span>
-            <span className="badge badge-green" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>100% OK</span>
-          </button>
-          <button
-            className={`admin-section-btn ${tab === 'audit' ? 'active' : ''}`}
-            onClick={() => handleTabChange('audit')}
-          >
-            <ShieldAlert size={18} style={{ flexShrink: 0 }} />
-            <span className="btn-label-desktop">Operational Audit Trail</span>
-            <span className="btn-label-mobile">Audit Trail</span>
-            <span className="badge badge-grey" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{auditLogs.length}</span>
-          </button>
+          {isOwner && (
+            <button
+              className={`admin-section-btn ${tab === 'branches' ? 'active' : ''}`}
+              onClick={() => handleTabChange('branches')}
+            >
+              <MapPin size={18} style={{ flexShrink: 0 }} />
+              <span className="btn-label-desktop">Store Branches</span>
+              <span className="btn-label-mobile">Branches</span>
+              <span className="badge badge-blue" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{(branches || []).length}</span>
+            </button>
+          )}
+          {isOwner && (
+            <button
+              className={`admin-section-btn ${tab === 'hardware' ? 'active' : ''}`}
+              onClick={() => handleTabChange('hardware')}
+            >
+              <Cpu size={18} style={{ flexShrink: 0 }} />
+              <span className="btn-label-desktop">Hardware POS &amp; FBR Tier-1</span>
+              <span className="btn-label-mobile">Hardware &amp; FBR</span>
+              <span className="badge badge-green" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>100% OK</span>
+            </button>
+          )}
+          {isOwner && (
+            <button
+              className={`admin-section-btn ${tab === 'audit' ? 'active' : ''}`}
+              onClick={() => handleTabChange('audit')}
+            >
+              <ShieldAlert size={18} style={{ flexShrink: 0 }} />
+              <span className="btn-label-desktop">Operational Audit Trail</span>
+              <span className="btn-label-mobile">Audit Trail</span>
+              <span className="badge badge-grey" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99 }}>{auditLogs.length}</span>
+            </button>
+          )}
         </div>
 
         {/* ACTION BUTTONS & SEARCH FILTERS */}
@@ -1302,7 +1363,7 @@ export function AdminView() {
               placeholder="e.g., Saeed Anwar"
               value={newUser.name}
               onChange={(e) => {
-                const val = e.target.value;
+                const val = e.target.value.replace(/[^a-zA-Z\s.]/g, ''); // Deny non-letters/spaces/dots
                 setNewUser({ ...newUser, name: val });
                 if (nameError) {
                   setNameError(validateName(val));
@@ -1485,6 +1546,126 @@ export function AdminView() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* =========================================================
+          MODAL 6: UPDATE EMPLOYEE PIN
+          ========================================================= */}
+      <Modal
+        isOpen={showPinModal}
+        onClose={() => { setShowPinModal(false); setSelectedUserForPin(null); setNewPinInput(''); }}
+        title={`Change Login PIN - ${selectedUserForPin?.name || 'Staff'}`}
+        width={420}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!/^\d{4}$/.test(newPinInput)) {
+              info('⚠️ PIN must be exactly 4 digits.');
+              return;
+            }
+            updateUserPin(selectedUserForPin.id, newPinInput);
+            success(`Successfully updated PIN code for ${selectedUserForPin.name}!`);
+            setShowPinModal(false);
+            setSelectedUserForPin(null);
+            setNewPinInput('');
+          }}
+          className="vstack gap-16"
+          style={{ padding: '4px 0' }}
+        >
+          <div style={{ background: '#FFFBEB', padding: 14, borderRadius: 12, border: '1px solid #FDE68A', display: 'flex', gap: 12, alignItems: 'center' }}>
+            <Lock size={28} style={{ color: '#D97706', flexShrink: 0 }} />
+            <div style={{ fontSize: 13, color: '#92400E', fontWeight: 600 }}>
+              Updating this PIN code will immediately restrict old terminal credentials. Ensure the user is notified.
+            </div>
+          </div>
+
+          <div className="vstack gap-6">
+            <label style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>Enter New 4-Digit PIN Code *</label>
+            <Input
+              type="text"
+              pattern="\d*"
+              maxLength={4}
+              placeholder="e.g., 4321"
+              value={newPinInput}
+              onChange={(e) => {
+                const val = e.target.value.replace(/\D/g, '');
+                setNewPinInput(val);
+              }}
+              style={{ fontWeight: 800, fontSize: 18, textAlign: 'center', letterSpacing: '0.5em', fontFamily: 'monospace' }}
+              required
+              autoFocus
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 10, borderTop: '1px solid var(--af-line)', paddingTop: 14 }}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => { setShowPinModal(false); setSelectedUserForPin(null); setNewPinInput(''); }}
+              style={{ fontWeight: 700 }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={newPinInput.length !== 4}
+              style={{ fontWeight: 800, padding: '10px 24px', backgroundColor: '#D97706', color: '#FFFFFF' }}
+            >
+              Update PIN Code
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* =========================================================
+          MODAL 7: CONFIRM EMPLOYEE DELETION
+          ========================================================= */}
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={() => { setShowDeleteModal(false); setSelectedUserForDelete(null); }}
+        title="Confirm Staff Roster Deletion"
+        width={450}
+      >
+        <div className="vstack gap-16" style={{ padding: '4px 0' }}>
+          <div style={{ background: '#FEF2F2', padding: 14, borderRadius: 12, border: '1px solid #FCA5A5', display: 'flex', gap: 12, alignItems: 'center' }}>
+            <AlertCircle size={28} style={{ color: '#DC2626', flexShrink: 0 }} />
+            <div style={{ fontSize: 13, color: '#991B1B', fontWeight: 600 }}>
+              WARNING: Permanently deleting <b>{selectedUserForDelete?.name}</b> (#EMP-{selectedUserForDelete?.id}) cannot be undone. All security credentials for this staff member will be immediately revoked.
+            </div>
+          </div>
+
+          <p style={{ fontSize: 14.5, color: '#334155', fontWeight: 600, margin: 0 }}>
+            Are you absolutely sure you want to delete this employee profile from the store roster?
+          </p>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 10, borderTop: '1px solid var(--af-line)', paddingTop: 14 }}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => { setShowDeleteModal(false); setSelectedUserForDelete(null); }}
+              style={{ fontWeight: 700 }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={async () => {
+                if (selectedUserForDelete) {
+                  await deleteUser(selectedUserForDelete.id);
+                  success(`Successfully deleted employee ${selectedUserForDelete.name}`);
+                  setShowDeleteModal(false);
+                  setSelectedUserForDelete(null);
+                }
+              }}
+              style={{ fontWeight: 800, padding: '10px 24px', backgroundColor: '#DC2626', color: '#FFFFFF' }}
+            >
+              Permanently Delete
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

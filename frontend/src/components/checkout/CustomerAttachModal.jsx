@@ -19,10 +19,12 @@ export function CustomerAttachModal({ isOpen, onClose }) {
   const [email, setEmail] = useState('');
   const [nameError, setNameError] = useState('');
   const [phoneError, setPhoneError] = useState('');
+  const [emailError, setEmailError] = useState('');
 
   useEffect(() => {
     setNameError('');
     setPhoneError('');
+    setEmailError('');
     if (!isOpen || !showNewForm) {
       setName('');
       setPhone('');
@@ -104,14 +106,27 @@ export function CustomerAttachModal({ isOpen, onClose }) {
     return '';
   };
 
+  const validateEmail = (val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return ''; // Optional
+    
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
+    if (!emailRegex.test(trimmed)) {
+      return 'Email must be a valid Gmail address (ending with @gmail.com).';
+    }
+    return '';
+  };
+
   const handleCreateNew = async (e) => {
     e.preventDefault();
     const nErr = validateName(name);
     const pErr = validatePhone(phone);
+    const eErr = validateEmail(email);
     
-    if (nErr || pErr) {
+    if (nErr || pErr || eErr) {
       setNameError(nErr);
       setPhoneError(pErr);
+      setEmailError(eErr);
       return;
     }
     
@@ -198,7 +213,7 @@ export function CustomerAttachModal({ isOpen, onClose }) {
                 placeholder="e.g. Bilal Farooq" 
                 value={name} 
                 onChange={(e) => {
-                  const val = e.target.value;
+                  const val = e.target.value.replace(/[^a-zA-Z\s.]/g, ''); // Deny non-letters/spaces/dots
                   setName(val);
                   if (nameError) {
                     setNameError(validateName(val));
@@ -228,7 +243,7 @@ export function CustomerAttachModal({ isOpen, onClose }) {
                   placeholder="e.g. 0300-9876543" 
                   value={phone} 
                   onChange={(e) => {
-                    const val = e.target.value;
+                    const val = e.target.value.replace(/[^0-9+\-]/g, ''); // Deny non-digits/+/hyphens
                     setPhone(val);
                     if (phoneError) {
                       setPhoneError(validatePhone(val));
@@ -250,7 +265,31 @@ export function CustomerAttachModal({ isOpen, onClose }) {
               </div>
               <div className="field">
                 <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Email Address (Optional)</label>
-                <input type="email" className="input" placeholder="bilal@example.com" value={email} onChange={(e) => setEmail(e.target.value)} style={{ height: 44, borderRadius: 12 }} />
+                <input 
+                  type="email" 
+                  className="input" 
+                  placeholder="bilal@example.com" 
+                  value={email} 
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEmail(val);
+                    if (emailError) {
+                      setEmailError(validateEmail(val));
+                    }
+                  }} 
+                  onBlur={() => setEmailError(validateEmail(email))}
+                  style={{
+                    height: 44,
+                    borderRadius: 12,
+                    borderColor: emailError ? '#EF4444' : 'var(--af-line)',
+                    boxShadow: emailError ? '0 0 0 1px #EF4444' : 'none'
+                  }}
+                />
+                {emailError && (
+                  <span style={{ fontSize: 12, color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                    <AlertCircle size={14} /> {emailError}
+                  </span>
+                )}
               </div>
             </div>
             <div className="hstack gap-10" style={{ justifyContent: 'flex-end', marginTop: 10 }}>

@@ -42,11 +42,16 @@ export function CustomersView() {
   const [liveHistory, setLiveHistory] = useState(null);
   const [nameError, setNameError] = useState('');
   const [phoneError, setPhoneError] = useState('');
+  const [emailError, setEmailError] = useState('');
 
   useEffect(() => {
     if (!showAddModal) {
       setNameError('');
       setPhoneError('');
+      setEmailError('');
+      setName('');
+      setPhone('');
+      setEmail('');
     }
   }, [showAddModal]);
 
@@ -140,16 +145,30 @@ export function CustomersView() {
     return '';
   };
 
+  const validateEmail = (val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return ''; // Optional
+    
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
+    if (!emailRegex.test(trimmed)) {
+      return 'Email must be a valid Gmail address (ending with @gmail.com).';
+    }
+    return '';
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
     const nErr = validateName(name);
     const pErr = validatePhone(phone);
+    const eErr = validateEmail(email);
     
-    if (nErr || pErr) {
+    if (nErr || pErr || eErr) {
       setNameError(nErr);
       setPhoneError(pErr);
+      setEmailError(eErr);
       if (nErr) info(`⚠️ ${nErr}`);
       else if (pErr) info(`⚠️ ${pErr}`);
+      else if (eErr) info(`⚠️ ${eErr}`);
       return;
     }
     
@@ -159,6 +178,7 @@ export function CustomersView() {
     setName('');
     setPhone('');
     setEmail('');
+    setEmailError('');
   };
 
   const handleSendOffer = (e, customer) => {
@@ -653,7 +673,7 @@ export function CustomersView() {
               placeholder="e.g. Mahnoor Sheikh" 
               value={name} 
               onChange={(e) => {
-                const val = e.target.value;
+                const val = e.target.value.replace(/[^a-zA-Z\s.]/g, ''); // Deny non-letters/spaces/dots
                 setName(val);
                 if (nameError) {
                   setNameError(validateName(val));
@@ -683,7 +703,7 @@ export function CustomersView() {
                 placeholder="0300-1122334" 
                 value={phone} 
                 onChange={(e) => {
-                  const val = e.target.value;
+                  const val = e.target.value.replace(/[^0-9+\-]/g, ''); // Deny non-digits/+/hyphens
                   setPhone(val);
                   if (phoneError) {
                     setPhoneError(validatePhone(val));
@@ -705,7 +725,31 @@ export function CustomersView() {
             </div>
             <div className="field">
               <label className="field-label" style={{ fontWeight: 800, fontSize: 13 }}>Email (Optional)</label>
-              <input type="email" className="input" placeholder="mahnoor@example.com" value={email} onChange={(e) => setEmail(e.target.value)} style={{ height: 44, borderRadius: 12 }} />
+              <input 
+                type="email" 
+                className="input" 
+                placeholder="mahnoor@example.com" 
+                value={email} 
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEmail(val);
+                  if (emailError) {
+                    setEmailError(validateEmail(val));
+                  }
+                }} 
+                onBlur={() => setEmailError(validateEmail(email))}
+                style={{ 
+                  height: 44, 
+                  borderRadius: 12,
+                  borderColor: emailError ? '#EF4444' : 'var(--af-line)',
+                  boxShadow: emailError ? '0 0 0 1px #EF4444' : 'none'
+                }}
+              />
+              {emailError && (
+                <span style={{ fontSize: 12, color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                  <AlertCircle size={14} /> {emailError}
+                </span>
+              )}
             </div>
           </div>
           <div className="hstack gap-12 modal-action-buttons" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
